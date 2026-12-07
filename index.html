@@ -12,8 +12,9 @@
 html,body{margin:0;height:100%;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 h1,h2,h3,header b,.st-ic,.tt-head b,nav button,.btn,.hud b,.login h1{font-family:Huninn,"Noto Sans TC",system-ui,sans-serif}
 #app{display:grid;grid-template-rows:auto 1fr;height:100%;max-width:560px;margin:0 auto;position:relative;overflow:hidden}
-header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#6EB6FF,#8FD3C1);color:#fff;border-radius:0 0 22px 22px;box-shadow:0 4px 0 rgba(45,58,107,.12);position:relative;z-index:2}
+header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#6EB6FF,#8FD3C1);color:#fff;border-radius:0 0 22px 22px;box-shadow:0 4px 0 rgba(45,58,107,.12);position:relative;z-index:2}
 header b{font-size:19px;letter-spacing:1px;text-shadow:0 2px 0 rgba(45,58,107,.25)}header small{opacity:.9;font-size:12px;display:block}
+.lang-btn{width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(45,58,107,.15);cursor:pointer;flex:none}
 .me-chip{margin-left:auto;background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;display:flex;align-items:center;gap:6px;font-size:13px;box-shadow:0 3px 0 rgba(45,58,107,.15);border:0;font-family:inherit}
 .me-chip i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:12px}
 main{position:relative;overflow:hidden}
@@ -99,8 +100,9 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 .row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed #d8cdb5;font-size:15px}
 .note{font-size:12px;color:#8a94a8;margin-top:12px;line-height:1.6}
 /* 小關卡 */
-.poi{width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid var(--c);display:grid;place-items:center;font-size:17px;box-shadow:0 3px 0 rgba(45,58,107,.18);cursor:pointer}
-.poi.done{background:#F0FFF6;border-color:#7ED3A8;color:#3E9E6E;font-weight:700;opacity:.8}
+.poi-sign{cursor:pointer}
+.st-ic.mini{border-color:#A98BF5;background:#F7F2FF}.st-ic.mini .no{background:#8B6CEF;color:#fff}
+.st-ic.mini.done{border-color:#7ED3A8;background:#F0FFF6}.st-ic.mini.done .no{background:#7ED3A8}
 .arrive.quiz{background:#7C5CE0;box-shadow:0 4px 0 #5A3DB8;max-width:86%;overflow:hidden;text-overflow:ellipsis}
 .qtag{display:inline-block;background:#fff;border:2px solid var(--c);border-radius:999px;padding:3px 10px;font-size:13px;margin:0 0 6px}
 .opts{display:flex;flex-direction:column;gap:8px;margin:12px 0}
@@ -111,7 +113,7 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 </head>
 <body>
 <div id="app">
-<header><b>光的種子</b><nav><button class="on" data-v="map">地圖</button><button data-v="tt">時刻表</button></nav><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
+<header><b id="ttl">光的種子</b><nav><button class="on" data-v="map" id="navMap">地圖</button><button data-v="tt">時刻表</button></nav><button class="lang-btn" id="langBtn" aria-label="切換語言／言語切替">日</button><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
 <main>
  <div id="map"></div>
  <div class="clouds"></div><div class="frame"></div>
@@ -251,7 +253,7 @@ function drawStations() {
   stLayers.forEach(l => map.removeLayer(l)); stLayers = [];
   CONFIG.stations.forEach(s => { stMarks[s.id] = L.marker(s.at, { icon: stIcon(s), zIndexOffset: 500 }).addTo(map);
     stLayers.push(stMarks[s.id], L.circle(s.at, { radius: CONFIG.arriveRadius, color: '#FF8A65', weight: 2, dashArray: '4 6', fillColor: '#FFE3D6', fillOpacity: .25, interactive: false }).addTo(map)); });
-  stLayers.push(L.marker(CONFIG.hotel.at, { icon: L.divIcon({ className: '', html: '<div class="sign"><div class="st-ic home"><span class="no">🎫</span>' + esc(CONFIG.hotel.name) + '</div><div class="post"></div><div class="foot"></div></div>', iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(map));
+  stLayers.push(L.marker(CONFIG.hotel.at, { icon: L.divIcon({ className: '', html: '<div class="sign"><div class="st-ic home"><span class="no">🎫</span>' + esc(S.profile?.lang === 'ja' ? CONFIG.hotel.ja : CONFIG.hotel.name) + '</div><div class="post"></div><div class="foot"></div></div>', iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(map));
 }
 const refreshSt = () => CONFIG.stations.forEach(s => stMarks[s.id] && stMarks[s.id].setIcon(stIcon(s)));
 
@@ -379,8 +381,8 @@ async function loadPois(center, force) {
   poiLoading = false; toast('小關卡載入失敗，稍後會自動再試');
 }
 function poiIcon(p) {
-  const T2 = POI_TYPE[p.type], done = S.quiz.has(p.id);
-  return L.divIcon({ className: '', html: `<div class="poi${done ? ' done' : ''}" style="--c:${T2.c}"><span>${done ? '✓' : T2.ic}</span></div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+  const done = S.quiz.has(p.id), nm = poiName(p), label = nm.length > 10 ? nm.slice(0, 10) + '…' : nm;
+  return L.divIcon({ className: '', html: `<div class="sign poi-sign"><div class="st-ic mini${done ? ' done' : ''}"><span class="no">${done ? '✓' : '?'}</span>${esc(label)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
 function poisAround() {
   if (!poiCenter && !poiLoading && Date.now() - (poisAround.t || 0) > 60000) { poisAround.t = Date.now(); loadPois(me.pos); }
@@ -408,7 +410,7 @@ function openQuiz(p) {
   const used = new Set(S.qUsed), pool = QUIZ.map((_, i) => i).filter(i => !used.has(i));
   const qi = (pool.length ? pool : QUIZ.map((_, i) => i))[Math.floor(Math.random() * (pool.length || QUIZ.length))], Q = QUIZ[qi];
   const order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
-  sheet(`<p class="qtag" style="--c:${T2.c}">${T2.ic} ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3><p class="note" style="margin-top:0">${esc(Q.q[1 - li])}</p>
+  sheet(`<p class="qtag" style="--c:#8B6CEF">${T2.ic} ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3><p class="note" style="margin-top:0">${esc(Q.q[1 - li])}</p>
     <div class="opts">${order.map(i => `<button class="opt" data-i="${i}">${esc(L2(Q.o[i], li))}</button>`).join('')}</div><div id="qRes"></div>`);
   document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     const ok = +b.dataset.i === Q.a, n = ok ? POI.correct : POI.wrong;
@@ -477,6 +479,13 @@ map.on('click', e => {
   if (S.gps || !me) return;
   me.tgt = e.latlng; me.speed = CONFIG.walkSpeedDemo;
 });
+function applyLang() {
+  const ja = S.profile.lang === 'ja';
+  $('ttl').textContent = ja ? '光の種' : '光的種子'; $('navMap').textContent = ja ? 'マップ' : '地圖';
+  $('langBtn').textContent = ja ? '中' : '日'; document.documentElement.lang = ja ? 'ja' : 'zh-Hant';
+  setModeText(); drawStations(); poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
+}
+$('langBtn').onclick = () => { if (!S.profile) return; S.profile.lang = S.profile.lang === 'ja' ? 'zh' : 'ja'; save(); applyLang(); toast(S.profile.lang === 'ja' ? '日本語に切り替えました' : '已切換為中文'); };
 function setModeText() { $('mode').textContent = S.gps ? tx('gpsMode') : tx('demo'); $('gpsBtn').textContent = S.gps ? tx('back') : tx('gps'); $('modeBtn').textContent = CONFIG.test.on ? tx('toJx') : tx('toTest'); $('mode').textContent = (CONFIG.test.on ? '🧪 ' : '🏯 ') + $('mode').textContent; $('seedLbl').textContent = tx('seeds'); $('arriveBtn').textContent = tx('arrive'); }
 
 // ===== 列車時刻 =====
@@ -515,7 +524,7 @@ function start() {
   const g = String(S.profile.group).padStart(2, '0');
   $('meName').textContent = S.profile.name; $('meDot').textContent = g; $('meDot').style.background = COLORS[(S.profile.group - 1) % COLORS.length];
   $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
-  setModeText(); makeWalkers(); drawStations(); map.setView(CONFIG.center, 17);
+  makeWalkers(); applyLang(); map.setView(CONFIG.center, 17);
   if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！光的種子 ${S.seeds}`);
   requestAnimationFrame(loop);
 }
