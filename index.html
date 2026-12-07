@@ -101,6 +101,7 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 .note{font-size:12px;color:#8a94a8;margin-top:12px;line-height:1.6}
 /* 小關卡 */
 .poi-sign{cursor:pointer}
+.poi-dot{width:22px;height:22px;border-radius:50%;background:#8B6CEF;color:#fff;border:3px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 2px 4px rgba(45,58,107,.35);cursor:pointer}.poi-dot.done{background:#7ED3A8}
 .st-ic.mini{border-color:#A98BF5;background:#F7F2FF}.st-ic.mini .no{background:#8B6CEF;color:#fff}
 .st-ic.mini.done{border-color:#7ED3A8;background:#F0FFF6}.st-ic.mini.done .no{background:#7ED3A8}
 .arrive.quiz{background:#7C5CE0;box-shadow:0 4px 0 #5A3DB8;max-width:86%;overflow:hidden;text-overflow:ellipsis}
@@ -113,7 +114,7 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 </head>
 <body>
 <div id="app">
-<header><b id="ttl">光的種子</b><nav><button class="on" data-v="map" id="navMap">地圖</button><button data-v="tt">時刻表</button></nav><button class="lang-btn" id="langBtn" aria-label="切換語言／言語切替">日</button><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
+<header><b id="ttl">光的種子</b><nav><button class="on" data-v="map" id="navMap">地圖</button><button data-v="tt">時刻表</button></nav><button class="lang-btn" id="langBtn" aria-label="切換語言／言語切替">中</button><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
 <main>
  <div id="map"></div>
  <div class="clouds"></div><div class="frame"></div>
@@ -338,6 +339,7 @@ const POI_KEY = KEY + '-poi';
 const POI_TYPE = {
   s711: { ic: '🏪', zh: '7-ELEVEN', ja: 'セブン-イレブン', c: '#2E9E5B' },
   fami: { ic: '🏪', zh: '全家', ja: 'ファミリーマート', c: '#2F80ED' },
+  store: { ic: '🏪', zh: '便利商店', ja: 'コンビニ', c: '#8B6CEF' },
   school: { ic: '🏫', zh: '學校', ja: '学校', c: '#9B6BDF' },
   park: { ic: '🌳', zh: '公園', ja: '公園', c: '#4CAF50' },
   temple: { ic: '🏮', zh: '廟', ja: '廟', c: '#E2574C' },
@@ -347,7 +349,7 @@ let pois = [], poiCenter = null, poiLoading = false;
 const poiMarks = new Map();
 function poiType(t) {
   const nm = (t.name || '') + ' ' + (t.brand || '') + ' ' + (t['brand:en'] || '');
-  if (t.shop === 'convenience') return /全家|family/i.test(nm) ? 'fami' : /7-?eleven|7-?11|統一超商|セブン/i.test(nm) ? 's711' : null;
+  if (t.shop === 'convenience') return /全家|family/i.test(nm) ? 'fami' : /7-?eleven|7-?11|統一超商|セブン/i.test(nm) ? 's711' : 'store';
   if (t.amenity === 'school') return 'school';
   if (t.leisure === 'park') return 'park';
   if (t.amenity === 'place_of_worship') return 'temple';
@@ -380,7 +382,9 @@ async function loadPois(center, force) {
   }
   poiLoading = false; toast('小關卡載入失敗，稍後會自動再試');
 }
+const poiBig = () => map.getZoom() >= 17;
 function poiIcon(p) {
+  if (!poiBig()) return L.divIcon({ className: '', html: `<div class="poi-dot${S.quiz.has(p.id) ? ' done' : ''}">${S.quiz.has(p.id) ? '✓' : '?'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
   const done = S.quiz.has(p.id), nm = poiName(p), label = nm.length > 10 ? nm.slice(0, 10) + '…' : nm;
   return L.divIcon({ className: '', html: `<div class="sign poi-sign"><div class="st-ic mini${done ? ' done' : ''}"><span class="no">${done ? '✓' : '?'}</span>${esc(label)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
@@ -390,8 +394,8 @@ function poisAround() {
   let near = null, nd = Infinity;
   for (const p of pois) {
     const d = me.pos.distanceTo(p.at); let m = poiMarks.get(p.id);
-    if (d > POI.showRadius) { if (m) { map.removeLayer(m); poiMarks.delete(p.id); } continue; }
-    if (!m) { m = L.marker(p.at, { icon: poiIcon(p), zIndexOffset: 300 }).addTo(map); m.on('click', () => openQuiz(p)); poiMarks.set(p.id, m); }
+    if (!m) { m = L.marker(p.at, { icon: poiIcon(p), zIndexOffset: 300 }).addTo(map); m.on('click', () => openQuiz(p)); m._big = poiBig(); poiMarks.set(p.id, m); }
+    else if (m._big !== poiBig()) { m._big = poiBig(); m.setIcon(poiIcon(p)); }
     if (!S.quiz.has(p.id) && d <= POI.quizRadius && d < nd) { near = p; nd = d; }
   }
   quizNear = near;
@@ -410,7 +414,7 @@ function openQuiz(p) {
   const used = new Set(S.qUsed), pool = QUIZ.map((_, i) => i).filter(i => !used.has(i));
   const qi = (pool.length ? pool : QUIZ.map((_, i) => i))[Math.floor(Math.random() * (pool.length || QUIZ.length))], Q = QUIZ[qi];
   const order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
-  sheet(`<p class="qtag" style="--c:#8B6CEF">${T2.ic} ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3><p class="note" style="margin-top:0">${esc(Q.q[1 - li])}</p>
+  sheet(`<p class="qtag" style="--c:#8B6CEF">${T2.ic} ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3>
     <div class="opts">${order.map(i => `<button class="opt" data-i="${i}">${esc(L2(Q.o[i], li))}</button>`).join('')}</div><div id="qRes"></div>`);
   document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     const ok = +b.dataset.i === Q.a, n = ok ? POI.correct : POI.wrong;
@@ -441,8 +445,8 @@ function buildTest(center) {
   CONFIG.center = [center.lat, center.lng];
   CONFIG.hotel = { name: '起點（剪票口）', ja: 'スタート', at: [center.lat, center.lng] };
   CONFIG.stations = Array.from({ length: n }, (_, i) => { const d = t.spacing * (i + 1);
-    return { id: i + 1, name: `測試大關卡 ${i + 1}（${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'}）`, ja: `テスト関門 ${i + 1}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
-  S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); map.setView(center, 16);
+    return { id: i + 1, name: `大關卡 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, ja: `関門 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
+  S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); fitAll();
   toast(`已產生 ${n} 個大關卡：每 ${t.spacing} 公尺一關，最遠 ${t.spacing * n / 1000} 公里`);
   loadPois(center, true);
 }
@@ -469,7 +473,7 @@ $('gpsBtn').onclick = () => {
   watch = navigator.geolocation.watchPosition(p => {
     const ll = L.latLng(p.coords.latitude, p.coords.longitude), acc = Math.round(p.coords.accuracy);
     $('acc').hidden = false; $('acc').textContent = `GPS ±${acc}m`;
-    if (!S.gps) { S.gps = true; setModeText(); me.pos = ll; me.m.setLatLng(ll); trail.setLatLngs([]); lastTrail = null; map.setView(ll, 19); mates.forEach(w => w.m.setOpacity(0));
+    if (!S.gps) { S.gps = true; setModeText(); me.pos = ll; me.m.setLatLng(ll); trail.setLatLngs([]); lastTrail = null; if (!(CONFIG.test.on && !S.built)) fitAll(); mates.forEach(w => w.m.setOpacity(0));
       if (CONFIG.test.on && !S.built) buildTest(ll); }
     if (me.pos.distanceTo(ll) > Math.max(3, acc * 0.3)) { me.tgt = ll; me.speed = Math.max(1.2, me.pos.distanceTo(ll) / 2); }
   }, () => { if (!S.gps) toast('定位失敗：請允許定位，並用 Safari 或 Chrome 開啟'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
@@ -482,7 +486,7 @@ map.on('click', e => {
 function applyLang() {
   const ja = S.profile.lang === 'ja';
   $('ttl').textContent = ja ? '光の種' : '光的種子'; $('navMap').textContent = ja ? 'マップ' : '地圖';
-  $('langBtn').textContent = ja ? '中' : '日'; document.documentElement.lang = ja ? 'ja' : 'zh-Hant';
+  $('langBtn').textContent = ja ? '日' : '中'; document.documentElement.lang = ja ? 'ja' : 'zh-Hant';
   setModeText(); drawStations(); poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
 }
 $('langBtn').onclick = () => { if (!S.profile) return; S.profile.lang = S.profile.lang === 'ja' ? 'zh' : 'ja'; save(); applyLang(); toast(S.profile.lang === 'ja' ? '日本語に切り替えました' : '已切換為中文'); };
@@ -520,11 +524,17 @@ $('nm').oninput = () => { $('err').textContent = ''; };
 $('loginForm').onsubmit = e => { e.preventDefault(); const name = $('nm').value.trim();
   if (!name) { $('err').textContent = T[lang].needName; $('nm').focus(); return; }
   S.profile = { name, group: +gp.value, lang, since: Date.now() }; save(); $('login').classList.remove('on'); start(); };
+function fitAll() {
+  const b = L.latLngBounds([CONFIG.hotel.at, ...CONFIG.stations.map(s => s.at)]);
+  if (me && S.gps) b.extend(me.pos);
+  map.fitBounds(b, { padding: [50, 60], maxZoom: 17 });
+}
 function start() {
   const g = String(S.profile.group).padStart(2, '0');
   $('meName').textContent = S.profile.name; $('meDot').textContent = g; $('meDot').style.background = COLORS[(S.profile.group - 1) % COLORS.length];
   $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
-  makeWalkers(); applyLang(); map.setView(CONFIG.center, 17);
+  makeWalkers(); applyLang(); fitAll();
+  if (CONFIG.test.on) setTimeout(() => $('gpsBtn').click(), 300); // 測試版一進來就定位，產生身邊的關卡
   if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！光的種子 ${S.seeds}`);
   requestAnimationFrame(loop);
 }
