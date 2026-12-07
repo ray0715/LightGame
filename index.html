@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>蘭陽停靠站：光的種子-</title>
+<title>蘭陽停靠站：光的種子</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
 <style>
@@ -23,6 +23,8 @@ main{position:relative;overflow:hidden}
 .frame{position:absolute;inset:0;z-index:450;pointer-events:none;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 9px var(--peach),inset 0 0 60px rgba(255,214,170,.55)}
 .clouds{position:absolute;inset:-20%;z-index:440;pointer-events:none;opacity:.28;background:radial-gradient(60px 36px at 20% 30%,#fff 60%,transparent 62%),radial-gradient(80px 44px at 70% 20%,#fff 60%,transparent 62%),radial-gradient(70px 40px at 40% 75%,#fff 60%,transparent 62%),radial-gradient(90px 50px at 85% 70%,#fff 60%,transparent 62%);animation:drift 40s linear infinite}
 @keyframes drift{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+.range{fill:#FFE98A;fill-opacity:.22;stroke:#F5B82E;stroke-width:3;stroke-dasharray:8 7;animation:rangeP 2s ease-in-out infinite}
+@keyframes rangeP{50%{fill-opacity:.32}}
 .trail{stroke:#FF9E7A;stroke-width:5;stroke-dasharray:1 12;stroke-linecap:round;fill:none}
 .view{position:absolute;inset:0;overflow:auto;background:var(--paper);display:none;padding:16px;z-index:1000}
 .view.on{display:block}
@@ -118,14 +120,52 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 .note{font-size:12px;color:#8a94a8;margin-top:12px;line-height:1.6}
 /* 小關卡 */
 .poi-sign{cursor:pointer}
-.poi-dot{width:22px;height:22px;border-radius:50%;background:#8B6CEF;color:#fff;border:3px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 2px 4px rgba(45,58,107,.35);cursor:pointer}.poi-dot.done{background:#7ED3A8}
+.poi-dot{width:22px;height:22px;border-radius:50%;background:#8B6CEF;color:#fff;border:3px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 2px 4px rgba(45,58,107,.35);cursor:pointer}.poi-dot.done{background:#F2C14E}
 .st-ic.mini{border-color:#A98BF5;background:#F7F2FF}.st-ic.mini .no{background:#8B6CEF;color:#fff}
-.st-ic.mini.done{border-color:#7ED3A8;background:#F0FFF6}.st-ic.mini.done .no{background:#7ED3A8}
+.st-ic.mini.done{border-color:#F2C14E;background:#FFF8DC;color:#8A6A1F}.st-ic.mini.done .no{background:#F2C14E}
 .arrive.quiz{background:#7C5CE0;box-shadow:0 4px 0 #5A3DB8;max-width:86%;overflow:hidden;text-overflow:ellipsis}
 .qtag{display:inline-block;background:#fff;border:2px solid var(--c);border-radius:999px;padding:3px 10px;font-size:13px;margin:0 0 6px}
 .opts{display:flex;flex-direction:column;gap:8px;margin:12px 0}
 .opt{font:inherit;font-size:17px;text-align:left;padding:12px 14px;min-height:50px;border-radius:14px;border:2px solid #E2ECF8;background:#fff;color:var(--ink);cursor:pointer}
 .opt.right{background:#E7F8EE;border-color:#3CB371}.opt.wrong{background:#FDECEA;border-color:#E2574C}
+/* 怪物 */
+.mon-ic{width:60px;height:60px;position:relative;cursor:pointer;animation:monBob 1.6s ease-in-out infinite}
+.mon-ic svg{width:60px;height:60px;filter:drop-shadow(0 0 6px rgba(120,90,200,.5))}
+.mon-bang{position:absolute;right:-2px;top:-8px;width:20px;height:20px;border-radius:50%;background:#E2574C;color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;border:2px solid #fff}
+.mon-ic.near{animation:monBob .5s ease-in-out infinite}.mon-ic.near svg{filter:drop-shadow(0 0 10px #E2574C)}
+@keyframes monBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.arrive.fight{background:#E2574C;box-shadow:0 4px 0 #A93A31}
+.meet{text-align:center}.meet-mon svg{width:120px;height:120px;animation:monBob 1s ease-in-out infinite}
+.battle{position:absolute;inset:0;z-index:2500;display:none;flex-direction:column;background:radial-gradient(circle at 50% 40%,#5B4E8F 0,#2D2650 70%);color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.battle.on{display:flex}
+.bt-top{padding:14px 16px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bt-top b{font-size:20px;font-family:Huninn,sans-serif}.bt-top span{margin-left:auto;font-size:16px}
+.hp{width:100%;height:14px;border-radius:999px;background:rgba(255,255,255,.2);overflow:hidden;border:2px solid rgba(255,255,255,.5)}.hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#FF8A65,#FFD54F);transition:width .2s}
+.arena{flex:1;position:relative;overflow:hidden}
+.arena.flash{animation:flash .5s}@keyframes flash{30%{background:rgba(255,240,170,.8)}}
+.bt-mon{position:absolute;left:50%;top:50%;width:210px;height:210px;margin:-105px 0 0 -105px;animation:monBob 1.4s ease-in-out infinite;pointer-events:none}
+.bt-mon svg{width:210px;height:210px}
+.bt-mon.hurt{animation:hurt .25s}@keyframes hurt{30%{transform:translateX(-8px) scale(.95);filter:brightness(2)}70%{transform:translateX(8px)}}
+.bt-mon.taunt{animation:taunt .5s}@keyframes taunt{50%{transform:scale(1.15) rotate(8deg)}}
+.bt-mon.beaten{animation:beaten 1s forwards}@keyframes beaten{to{transform:scale(.2) rotate(360deg);opacity:0;filter:brightness(3)}}
+.bt-mon.flee{animation:flee 1s forwards}@keyframes flee{to{transform:translateX(320px);opacity:0}}
+.weak{position:absolute;width:52px;height:52px;border-radius:50%;border:0;background:radial-gradient(circle,#FFF9C4 0,#FFD54F 45%,rgba(255,180,0,0) 72%);animation:weak 1s ease-out forwards;z-index:2;cursor:pointer}
+@keyframes weak{0%{transform:scale(.3)}20%{transform:scale(1.1)}80%{opacity:1}100%{transform:scale(.8);opacity:0}}
+.weak.pop{animation:none;transform:scale(1.6);opacity:0;transition:.2s}
+.dmg{position:absolute;font:700 26px Huninn,sans-serif;color:#FFE066;text-shadow:0 2px 0 #A93A31;animation:dmg .7s ease-out forwards;pointer-events:none;z-index:3}
+@keyframes dmg{to{transform:translateY(-40px);opacity:0}}
+.bt-bottom{padding:12px 16px calc(16px + env(safe-area-inset-bottom));min-height:110px}
+.bt-mode{position:absolute;left:50%;top:76px;transform:translateX(-50%);font-size:12px;background:rgba(255,255,255,.15);padding:2px 10px;border-radius:999px}
+.btn.ult{background:#FFD54F;color:#5A3D00;box-shadow:0 4px 0 #C99A1A}.btn.ult:disabled{opacity:.45}
+.rps-q{text-align:center;margin:0 0 8px;font-size:16px}
+.rps{display:flex;gap:10px}.rps button{flex:1;font-size:40px;min-height:84px;border-radius:18px;border:3px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.rps button small{display:block;font-size:13px}.rps button.pick{background:#FFD54F;color:#3B3350}
+.mon-hand{position:absolute;left:50%;top:12%;transform:translateX(-50%);font-size:64px;animation:pop .3s}
+@keyframes pop{from{transform:translateX(-50%) scale(.2)}}
+.beat{position:absolute;width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.18);z-index:2;cursor:pointer;padding:0}
+.beat i{position:absolute;inset:-4px;border-radius:50%;border:4px solid #FFD54F;box-shadow:0 0 12px #FFD54F;pointer-events:none}
+.beat.perfect{background:#FFD54F}.beat.good{background:#8FD3F7}.beat.miss{opacity:.3}
+.beat[data-g]::after{content:attr(data-g);position:absolute;left:50%;top:-24px;transform:translateX(-50%);font:700 14px Huninn,sans-serif;color:#FFE066}
+.bt-res{text-align:center;font-size:16px;margin-bottom:10px}.bt-res b{font-size:24px;font-family:Huninn,sans-serif}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -137,7 +177,7 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
  <div class="clouds"></div><div class="frame"></div>
  <div class="bar"><span class="pill" id="mode"></span><span class="pill" id="acc" hidden></span></div>
  <div class="dock"><button class="btn alt" id="gpsBtn"></button><button class="btn alt" id="modeBtn"></button></div>
- <button class="btn arrive" id="arriveBtn"></button><button class="btn arrive quiz" id="quizBtn"></button>
+ <button class="btn arrive" id="arriveBtn"></button><button class="btn arrive quiz" id="quizBtn"></button><button class="btn arrive fight" id="fightBtn"></button>
  <div class="hud" id="hud" aria-live="polite">
   <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#FFF3C4"/><path d="M22 34 C13 34 11 25 16 19 C19 15 22 12 22 12 C22 12 25 15 28 19 C33 25 31 34 22 34 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="2"/><path d="M22 12 C22 8 25 5 29 5 C29 9 26 12 22 12 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="18.5" cy="25" r="1.6" fill="#7A4B2A"/><circle cx="25.5" cy="25" r="1.6" fill="#7A4B2A"/><path d="M19.5 29 q2.5 2 5 0" stroke="#7A4B2A" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
   <div><b id="seedN">0</b><small id="seedLbl">光的種子</small></div>
@@ -152,6 +192,7 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
   <p class="note">所有資料（登入資訊、光的種子、到站紀錄）都存在這支手機，關掉瀏覽器再打開還在。請固定用同一個瀏覽器（Safari 或 Chrome），換瀏覽器或用無痕模式會看不到。<br>逐站解鎖：在下一站打卡後，才會顯示再下一站。</p>
  </section>
  <div class="toast" id="toast"></div>
+ <div class="battle" id="battle"></div>
  <div class="sheet" id="sheet"><div class="card" id="cardBody"></div></div>
 </main>
 
@@ -205,17 +246,17 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 
 // ===== 存在這支手機 =====
 const KEY = 'lanyang3490-seeds-' + (CONFIG.test.on ? 'test' : 'jiaoxi');
-const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, quiz: new Set(), qUsed: [] };
+const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, quiz: new Set(), qUsed: [], walked: 0, monster: null };
 const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, walked: S.walked, monster: S.monster, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
     stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
 }
 const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
 if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
-  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || [];
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; S.walked = SAVED.walked || 0; S.monster = SAVED.monster || null;
   if (CONFIG.test.on && SAVED.v !== 3) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
@@ -242,11 +283,13 @@ function walker(at, color, cls = '') {
   const m = L.marker(at, { icon, interactive: false, keyboard: false }).addTo(map);
   return { m, pos: L.latLng(at), tgt: null, el: () => m.getElement()?.querySelector('.car-ic'), speed: CONFIG.walkSpeedDemo };
 }
-let me, mates = [];
+let me, mates = [], range;
 const trail = L.polyline([], { className: 'trail', interactive: false }).addTo(map); let lastTrail = null;
 function makeWalkers() {
   const c = COLORS[(S.profile.group - 1) % COLORS.length];
   me = walker(CONFIG.center, c); me.m.setZIndexOffset(1000);
+  // 採集範圍：車廂外面一圈，圈內發光的種子都採得到
+  range = L.circle(CONFIG.center, { radius: CONFIG.seeds.pickRadius, className: 'range', interactive: false }).addTo(map);
   mates = [1, 2, 3].map(i => Object.assign(walker([CONFIG.center[0] - 0.0001 * i, CONFIG.center[1]], c, 'mate'), { off: [Math.cos(i * 1.9) * 0.00008, Math.sin(i * 1.9) * 0.0001], lag: 0.6 + i * 0.35 }));
 }
 function step(w, dt) {
@@ -280,14 +323,15 @@ function hash(a, b, c) { let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0,
 const SEED_SVG = (gold) => `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 30 C9 30 7 22 11 17 C14 13 17 10 17 10 C17 10 20 13 23 17 C27 22 25 30 17 30 Z" fill="${gold ? '#FFB300' : '#FFE066'}" stroke="${gold ? '#C77800' : '#E0A020'}" stroke-width="2"/><path d="M17 10 C17 6 20 3 24 3 C24 7 21 10 17 10 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="14" cy="21" r="1.5" fill="#7A4B2A"/><circle cx="20" cy="21" r="1.5" fill="#7A4B2A"/><path d="M15 25 q2 1.6 4 0" stroke="#7A4B2A" stroke-width="1.3" fill="none" stroke-linecap="round"/>${gold ? '<path d="M5 8 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z M29 20 l1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1z" fill="#FFF3B0"/>' : ''}</svg>`;
 const seedMarks = new Map();
 function seedsAround() {
-  const C = CONFIG.seeds, p = me.pos, mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(p.lat * Math.PI / 180));
+  // 格子用固定的經緯度大小（不隨目前緯度變），種子位置才不會跟著人移動而偏掉
+  const C = CONFIG.seeds, p = me.pos, mLat = 1 / 111320, mLng = mLat;
   const cy = Math.floor(p.lat / (C.cell * mLat)), cx = Math.floor(p.lng / (C.cell * mLng)), span = Math.ceil(C.showRadius / C.cell);
   const bucket = Math.floor(Date.now() / (C.regrowMin * 60000)), want = new Map();
   for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
     if (hash(x, y, bucket) > C.chance) continue;
     const id = `${x}_${y}_${bucket}`; if (S.picked.has(id)) continue;
     const at = L.latLng((y + 0.15 + 0.7 * hash(x, y, 7)) * C.cell * mLat, (x + 0.15 + 0.7 * hash(y, x, 9)) * C.cell * mLng);
-    const d = p.distanceTo(at); if (d > C.showRadius) continue;
+    const d = p.distanceTo(at); if (d > C.showRadius + 10) continue;
     want.set(id, { at, d, gold: hash(x, y, bucket + 3) < 1 / C.goldEvery });
   }
   seedMarks.forEach((m, id) => { if (!want.has(id)) { map.removeLayer(m); seedMarks.delete(id); } });
@@ -295,25 +339,27 @@ function seedsAround() {
     let m = seedMarks.get(id);
     if (!m) { m = L.marker(v.at, { icon: L.divIcon({ className: '', html: `<div class="seed${v.gold ? ' gold' : ''}">${SEED_SVG(v.gold)}</div>`, iconSize: [40, 40], iconAnchor: [20, 34] }) }).addTo(map);
       m.on('click', () => pick(id, m, v.gold)); seedMarks.set(id, m); }
-    m.getElement()?.querySelector('.seed')?.classList.toggle('far', v.d > CONFIG.seeds.pickRadius);
+    m.getElement()?.querySelector('.seed')?.classList.toggle('far', p.distanceTo(m.getLatLng()) > CONFIG.seeds.pickRadius);
   });
 }
 function pick(id, m, gold) {
-  if (me.pos.distanceTo(m.getLatLng()) > CONFIG.seeds.pickRadius) return toast(tx('far'));
+  const d = me.pos.distanceTo(m.getLatLng());
+  if (d > CONFIG.seeds.pickRadius) { seedsAround(); return toast(S.profile.lang === 'ja' ? `あと ${Math.ceil(d - CONFIG.seeds.pickRadius)} m！円の中に入れてね` : `還差 ${Math.ceil(d - CONFIG.seeds.pickRadius)} 公尺，走到圈圈裡就能採`); }
   const n = gold ? 5 : 1; S.picked.add(id); addSeeds(n, m.getElement()); map.removeLayer(m); seedMarks.delete(id);
 }
 const CHEER = {
   zh: ['3490 歡迎你！', '歡迎來到蘭陽！', '謝謝你找到我～', '一起看見每道光！', '扶青第 37 站，出發！', '你就是那道光 ✨', '礁溪歡迎你！'],
   ja: ['3490へようこそ！', '蘭陽へようこそ！', '見つけてくれてありがとう！', 'すべての光を見つけよう！', '第37駅、出発進行！', 'あなたこそ光 ✨', '礁渓へようこそ！'],
 };
-function addSeeds(n, fromEl) {
+function addSeeds(n, fromEl, custom) {
   S.seeds += n; save();
   const a = fromEl?.getBoundingClientRect();
   if (!a) return bumpHud();
   const ja = S.profile?.lang === 'ja', list = CHEER[ja ? 'ja' : 'zh'];
   const msg = n >= 10 ? (ja ? '到着おめでとう！3490へようこそ！' : '到站成功！3490 歡迎你！') : n >= 5 ? (ja ? '金色の光！3490へようこそ！' : '好亮！3490 歡迎你！') : list[Math.floor(Math.random() * list.length)];
+  const say = custom || msg;
   const f = document.createElement('div'); f.className = 'dance';
-  f.innerHTML = `<div class="jig">${SEED_SVG(n > 1)}</div><div class="say">${esc(msg)}</div><div class="plus">+${n}</div>`;
+  f.innerHTML = `<div class="jig">${SEED_SVG(n > 1)}</div><div class="say">${esc(say)}</div><div class="plus">+${n}</div>`;
   const x0 = a.left + a.width / 2 - 20, y0 = a.top + a.height / 2 - 20;
   f.style.transform = `translate(${x0}px,${y0}px) scale(1)`; document.body.appendChild(f);
   const cx = innerWidth / 2 - 20, cy = innerHeight * 0.42 - 20;
@@ -363,64 +409,34 @@ const QUIZ = [
   { q: ['植物用光把水和二氧化碳變成養分，叫做？', '植物が光で水と二酸化炭素から栄養を作ることを？'], o: [['光合作用', '光合成'], ['蒸發作用', '蒸発'], ['呼吸作用', '呼吸']], a: 0, e: ['光的種子也靠光長大！', '光の種も光で育ちます！'] },
 ];
 
-// ===== 小關卡：OpenStreetMap 抓附近的 7-11、全家、學校、公園、廟 =====
-const POI = { radius: CONFIG.test.on ? 2300 : 1800, quizRadius: 30, showRadius: 700, max: 300, correct: 5, wrong: 1 };
-const POI_KEY = KEY + '-poi';
-const POI_TYPE = {
-  s711: { ic: '🏪', zh: '7-ELEVEN', ja: 'セブン-イレブン', c: '#2E9E5B' },
-  fami: { ic: '🏪', zh: '全家', ja: 'ファミリーマート', c: '#2F80ED' },
-  store: { ic: '🏪', zh: '便利商店', ja: 'コンビニ', c: '#8B6CEF' },
-  school: { ic: '🏫', zh: '學校', ja: '学校', c: '#9B6BDF' },
-  park: { ic: '🌳', zh: '公園', ja: '公園', c: '#4CAF50' },
-  temple: { ic: '🏮', zh: '廟', ja: '廟', c: '#E2574C' },
-};
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-let pois = [], poiCenter = null, poiLoading = false;
+// ===== 小關卡：隨機散布在地圖上（不靠外部資料，每支手機看到的位置都一樣） =====
+const POI = { radius: CONFIG.test.on ? 2300 : 1800, cell: 200, chance: 0.55, quizRadius: 30, correct: 5, wrong: 1 };
+const POI_NAMES = [['螢火', 'ホタル'], ['星光', 'ほしぞら'], ['彩虹', 'にじ'], ['月光', 'つきあかり'], ['晨曦', 'あさひ'], ['燈籠', 'ちょうちん'], ['湯煙', 'ゆけむり'], ['蔥花', 'ねぎ'], ['龜山', 'かめやま'], ['蘭陽', 'らんよう'], ['金棗', 'きんかん'], ['微光', 'ひかり']];
+let pois = [], poiCenter = null;
 const poiMarks = new Map();
-function poiType(t) {
-  const nm = (t.name || '') + ' ' + (t.brand || '') + ' ' + (t['brand:en'] || '');
-  if (t.shop === 'convenience') return /全家|family/i.test(nm) ? 'fami' : /7-?eleven|7-?11|統一超商|セブン/i.test(nm) ? 's711' : 'store';
-  if (t.amenity === 'school') return 'school';
-  if (t.leisure === 'park') return 'park';
-  if (t.amenity === 'place_of_worship') return 'temple';
-  return null;
-}
-async function loadPois(center, force) {
-  if (poiLoading) return;
-  try { const c = JSON.parse(localStorage.getItem(POI_KEY) || 'null');
-    if (!force && c && L.latLng(c.center).distanceTo(center) < 800) { pois = c.list; poiCenter = L.latLng(c.center); return; } } catch (_) {}
-  poiLoading = true;
-  const R = POI.radius, a = `(around:${R},${center.lat.toFixed(5)},${center.lng.toFixed(5)})`;
-  const q = `[out:json][timeout:25];(nwr["shop"="convenience"]${a};nwr["amenity"="school"]["name"]${a};nwr["leisure"="park"]["name"]${a};nwr["amenity"="place_of_worship"]["name"]${a};);out center tags;`;
-  for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!r.ok) continue;
-      const j = await r.json(), list = [];
-      for (const e of j.elements || []) {
-        const t = e.tags || {}, type = poiType(t), lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
-        if (!type || lat == null) continue;
-        const at = L.latLng(lat, lng);
-        if (CONFIG.stations.some(s => at.distanceTo(s.at) < 60)) continue; // 跟大關卡重疊就不要
-        list.push({ id: e.type[0] + e.id, type, name: t.name || POI_TYPE[type].zh, ja: t['name:ja'] || '', at: [lat, lng], d: at.distanceTo(center) });
-      }
-      list.sort((x, y) => x.d - y.d); pois = list.slice(0, POI.max); poiCenter = center;
-      try { localStorage.setItem(POI_KEY, JSON.stringify({ center: [center.lat, center.lng], list: pois, at: Date.now() })); } catch (_) {}
-      poiLoading = false; poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
-      toast(`附近有 ${pois.length} 個小關卡`); return;
-    } catch (_) {}
+function makePois(center) {
+  const mLat = 1 / 111320, R = POI.radius, cy = Math.floor(center.lat / (POI.cell * mLat)), cx = Math.floor(center.lng / (POI.cell * mLat)), span = Math.ceil(R / POI.cell) + 1, list = [];
+  for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
+    if (hash(x, y, 4242) > POI.chance) continue;
+    const at = L.latLng((y + 0.2 + 0.6 * hash(x, y, 51)) * POI.cell * mLat, (x + 0.2 + 0.6 * hash(y, x, 77)) * POI.cell * mLat);
+    if (center.distanceTo(at) > R) continue;
+    if (CONFIG.stations.some(s => at.distanceTo(s.at) < 80) || at.distanceTo(CONFIG.hotel.at) < 60) continue; // 不跟大關卡、起點擠在一起
+    const nm = POI_NAMES[Math.floor(hash(x, y, 99) * POI_NAMES.length)], no = 1 + Math.floor(hash(y, x, 13) * 99);
+    list.push({ id: `q${x}_${y}`, name: `${nm[0]}小站 ${no}`, ja: `${nm[1]}駅 ${no}`, at: [at.lat, at.lng] });
   }
-  poiLoading = false; toast('小關卡載入失敗，稍後會自動再試');
+  pois = list; poiCenter = center;
+  const keep = new Set(list.map(p => p.id));
+  poiMarks.forEach((m, id) => { if (!keep.has(id)) { map.removeLayer(m); poiMarks.delete(id); } });
 }
 const poiBig = () => map.getZoom() >= 17;
 function poiIcon(p) {
-  if (!poiBig()) return L.divIcon({ className: '', html: `<div class="poi-dot${S.quiz.has(p.id) ? ' done' : ''}">${S.quiz.has(p.id) ? '✓' : '?'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+  if (!poiBig()) return L.divIcon({ className: '', html: `<div class="poi-dot${S.quiz.has(p.id) ? ' done' : ''}">${S.quiz.has(p.id) ? '★' : '?'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
   const done = S.quiz.has(p.id), nm = poiName(p), label = nm.length > 10 ? nm.slice(0, 10) + '…' : nm;
-  return L.divIcon({ className: '', html: `<div class="sign poi-sign"><div class="st-ic mini${done ? ' done' : ''}"><span class="no">${done ? '✓' : '?'}</span>${esc(label)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+  return L.divIcon({ className: '', html: `<div class="sign poi-sign"><div class="st-ic mini${done ? ' done' : ''}"><span class="no">${done ? '★' : '?'}</span>${esc(label)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
 function poisAround() {
-  if (!poiCenter && !poiLoading && Date.now() - (poisAround.t || 0) > 60000) { poisAround.t = Date.now(); loadPois(me.pos); }
-  if (S.gps && poiCenter && me.pos.distanceTo(poiCenter) > POI.radius - 600 && !poiLoading) loadPois(me.pos, true);
+  if (!poiCenter) makePois(L.latLng(CONFIG.center));
+  else if (me.pos.distanceTo(poiCenter) > POI.radius - 600) makePois(me.pos);
   let near = null, nd = Infinity;
   for (const p of pois) {
     const d = me.pos.distanceTo(p.at); let m = poiMarks.get(p.id);
@@ -429,22 +445,22 @@ function poisAround() {
     if (!S.quiz.has(p.id) && d <= POI.quizRadius && d < nd) { near = p; nd = d; }
   }
   quizNear = near;
-  const b = $('quizBtn'), show = !!near && !$('arriveBtn').classList.contains('on');
+  const b = $('quizBtn'), show = !!near && !$('arriveBtn').classList.contains('on') && !$('fightBtn').classList.contains('on');
   b.classList.toggle('on', show);
   if (show) b.textContent = `❓ ${poiName(near)}：${S.profile.lang === 'ja' ? 'クイズ' : '答題'}`;
 }
 let quizNear = null;
-const poiName = p => S.profile.lang === 'ja' ? (p.ja || (p.type === 's711' || p.type === 'fami' ? POI_TYPE[p.type].ja : p.name)) : p.name;
+const poiName = p => S.profile.lang === 'ja' ? p.ja : p.name;
 const L2 = (v, i) => Array.isArray(v) ? v[i] : v;
 function openQuiz(p) {
-  const T2 = POI_TYPE[p.type], ja = S.profile.lang === 'ja', li = ja ? 1 : 0;
-  if (S.quiz.has(p.id)) return sheet(`<h3>${T2.ic} ${esc(poiName(p))}</h3><p>${ja ? 'この小関門はクリア済みです。' : '這個小關卡已經答過囉！'}</p><button class="btn big" id="okB">OK</button>`) || ($('okB').onclick = closeSheet);
+  const ja = S.profile.lang === 'ja', li = ja ? 1 : 0;
+  if (S.quiz.has(p.id)) return sheet(`<h3>✨ ${esc(poiName(p))}</h3><p>${ja ? 'この小関門はクリア済みです。' : '這個小關卡已經答過囉！'}</p><button class="btn big" id="okB">OK</button>`) || ($('okB').onclick = closeSheet);
   if (me.pos.distanceTo(p.at) > POI.quizRadius) return toast(ja ? `あと ${Math.round(me.pos.distanceTo(p.at) - POI.quizRadius)} m 近づいて！` : `再走近 ${Math.round(me.pos.distanceTo(p.at) - POI.quizRadius)} 公尺就能答題`);
   // 盡量不重複抽同一題
   const used = new Set(S.qUsed), pool = QUIZ.map((_, i) => i).filter(i => !used.has(i));
   const qi = (pool.length ? pool : QUIZ.map((_, i) => i))[Math.floor(Math.random() * (pool.length || QUIZ.length))], Q = QUIZ[qi];
   const order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
-  sheet(`<p class="qtag" style="--c:#8B6CEF">${T2.ic} ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3>
+  sheet(`<p class="qtag" style="--c:#8B6CEF">✨ ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3>
     <div class="opts">${order.map(i => `<button class="opt" data-i="${i}">${esc(L2(Q.o[i], li))}</button>`).join('')}</div><div id="qRes"></div>`);
   document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     const ok = +b.dataset.i === Q.a, n = ok ? POI.correct : POI.wrong;
@@ -457,6 +473,181 @@ function openQuiz(p) {
   });
 }
 $('quizBtn').onclick = () => quizNear && openQuiz(quizNear);
+
+// ===== 怪物：每走 300 公尺，地圖上出現一隻；30 公尺內可以對決 =====
+const MON = { every: 300, spawnMin: 45, spawnMax: 70, fightRadius: 30, win: 8, lose: 1, ult: 5 };
+const MONSTERS = [
+  { id: 'negi', zh: '蔥蔥怪', ja: 'ネギネギ', hp: 14, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="15" ry="3" fill="rgba(0,0,0,.15)"/><path d="M26 30 C22 10 18 6 16 2 C22 6 27 14 29 28Z M32 28 C31 12 32 6 33 1 C35 8 35 16 35 28Z M38 30 C41 14 46 8 50 4 C47 12 42 20 40 31Z" fill="#5CC86F" stroke="#2F8F45" stroke-width="1.5"/><path d="M18 40 C18 30 24 26 32 26 C40 26 46 30 46 40 C46 52 40 58 32 58 C24 58 18 52 18 40Z" fill="#F7F7EE" stroke="#9BBF7A" stroke-width="2"/><path d="M24 54 l-2 4 M32 57 v4 M40 54 l2 4" stroke="#C9B58A" stroke-width="1.5" stroke-linecap="round"/><circle cx="27" cy="40" r="2.4" fill="#3B3350"/><circle cx="37" cy="40" r="2.4" fill="#3B3350"/><path d="M28 47 q4 3 8 0" stroke="#3B3350" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M23 35 l5 2 M41 35 l-5 2" stroke="#3B3350" stroke-width="1.6" stroke-linecap="round"/><circle cx="23" cy="45" r="2.2" fill="#FFB3A1" opacity=".7"/><circle cx="41" cy="45" r="2.2" fill="#FFB3A1" opacity=".7"/></svg>` },
+  { id: 'awa', zh: '溫泉泡泡怪', ja: '温泉アワアワ', hp: 12, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="15" ry="3" fill="rgba(0,0,0,.15)"/><path d="M22 12 q-3 -4 0 -8 M32 10 q-3 -4 0 -8 M42 12 q-3 -4 0 -8" stroke="#BFD9EE" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="32" cy="36" r="21" fill="#8FD3F7" stroke="#4A9FD6" stroke-width="2" opacity=".95"/><ellipse cx="24" cy="27" rx="6" ry="4" fill="#fff" opacity=".7" transform="rotate(-30 24 27)"/><circle cx="50" cy="20" r="4" fill="#BFE7FB" stroke="#4A9FD6" stroke-width="1.2"/><circle cx="13" cy="22" r="3" fill="#BFE7FB" stroke="#4A9FD6" stroke-width="1.2"/><circle cx="26" cy="38" r="2.4" fill="#244B6E"/><circle cx="38" cy="38" r="2.4" fill="#244B6E"/><ellipse cx="32" cy="46" rx="3.2" ry="2.6" fill="#244B6E"/><circle cx="21" cy="44" r="2.4" fill="#FFB3A1" opacity=".7"/><circle cx="43" cy="44" r="2.4" fill="#FFB3A1" opacity=".7"/></svg>` },
+  { id: 'kame', zh: '龜山島龜龜', ja: '亀山島カメカメ', hp: 16, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="18" ry="3" fill="rgba(0,0,0,.15)"/><ellipse cx="14" cy="52" rx="5" ry="4" fill="#9FD18B" stroke="#4E8A3E" stroke-width="1.5"/><ellipse cx="46" cy="53" rx="5" ry="4" fill="#9FD18B" stroke="#4E8A3E" stroke-width="1.5"/><circle cx="53" cy="38" r="8" fill="#9FD18B" stroke="#4E8A3E" stroke-width="1.8"/><circle cx="55" cy="36" r="1.8" fill="#2B3A2B"/><path d="M53 42 q2 1.5 4 0" stroke="#2B3A2B" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M8 50 C8 34 18 22 31 22 C44 22 50 34 50 50Z" fill="#5FA55A" stroke="#2F6B2C" stroke-width="2"/><path d="M20 30 L24 24 L28 28 L34 18 L40 28 L44 32" fill="#7FBF6A" stroke="#2F6B2C" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 42 h30 M22 34 l4 8 M38 34 l-3 8" stroke="#2F6B2C" stroke-width="1.4" opacity=".6"/><path d="M33 17 q-2 -5 2 -9" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/></svg>` },
+  { id: 'kiri', zh: '霧氣暗影怪', ja: 'キリカゲ', hp: 18, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="15" ry="3" fill="rgba(0,0,0,.15)"/><path d="M12 50 C6 46 8 36 15 36 C12 24 24 14 33 20 C38 10 54 14 52 28 C60 30 60 44 52 46 C54 54 46 58 42 54 C38 60 28 60 26 54 C20 58 12 56 12 50Z" fill="#7B6FA8" stroke="#4B3F78" stroke-width="2"/><path d="M20 40 C24 34 30 34 30 34" stroke="#A79BD3" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/><ellipse cx="26" cy="40" rx="3.6" ry="4.6" fill="#FFF3B0"/><ellipse cx="40" cy="40" rx="3.6" ry="4.6" fill="#FFF3B0"/><circle cx="26.6" cy="41" r="1.6" fill="#3B2F5E"/><circle cx="40.6" cy="41" r="1.6" fill="#3B2F5E"/><path d="M28 50 q5 -3 10 0" stroke="#FFF3B0" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>` },
+];
+const monInfo = id => MONSTERS.find(m => m.id === id);
+let monMark = null, monPrev = null, fighting = false;
+const monName = M => S.profile.lang === 'ja' ? M.ja : M.zh;
+
+function trackWalk() {
+  if (!monPrev) { monPrev = me.pos; return; }
+  const d = me.pos.distanceTo(monPrev); monPrev = me.pos;
+  if (d > 60) return; // GPS 跳動不算
+  S.walked = (S.walked || 0) + d;
+  if (!S.monster && S.walked >= MON.every) spawnMonster();
+}
+function spawnMonster() {
+  const a = Math.random() * Math.PI * 2, r = MON.spawnMin + Math.random() * (MON.spawnMax - MON.spawnMin), mLat = 1 / 111320, mLng = mLat / Math.cos(me.pos.lat * Math.PI / 180);
+  const M = MONSTERS[Math.floor(Math.random() * MONSTERS.length)];
+  S.monster = { type: M.id, at: [me.pos.lat + Math.sin(a) * r * mLat, me.pos.lng + Math.cos(a) * r * mLng], popped: false };
+  S.walked = 0; save(); drawMonster();
+  toast(S.profile.lang === 'ja' ? `⚠️ ${M.ja}が近くに現れた！` : `⚠️ 附近出現了${M.zh}！`);
+}
+function drawMonster() {
+  if (monMark) { map.removeLayer(monMark); monMark = null; }
+  if (!S.monster) return;
+  const M = monInfo(S.monster.type);
+  monMark = L.marker(S.monster.at, { zIndexOffset: 800, icon: L.divIcon({ className: '', html: `<div class="mon-ic"><div class="mon-bang">!</div>${M.svg}</div>`, iconSize: [60, 60], iconAnchor: [30, 54] }) }).addTo(map);
+  monMark.on('click', () => {
+    const d = me.pos.distanceTo(S.monster.at);
+    if (d > MON.fightRadius) return toast(S.profile.lang === 'ja' ? `あと ${Math.ceil(d - MON.fightRadius)} m 近づいて対決！` : `再走近 ${Math.ceil(d - MON.fightRadius)} 公尺就能對決`);
+    meetMonster();
+  });
+}
+function checkMonster() {
+  const b = $('fightBtn');
+  if (!S.monster || fighting) { b.classList.remove('on'); return false; }
+  const near = me.pos.distanceTo(S.monster.at) <= MON.fightRadius;
+  monMark?.getElement()?.querySelector('.mon-ic')?.classList.toggle('near', near);
+  if (near && !S.monster.popped) { S.monster.popped = true; save(); meetMonster(); }
+  const show = near && !$('arriveBtn').classList.contains('on');
+  b.classList.toggle('on', show);
+  if (show) b.textContent = `⚔️ ${monName(monInfo(S.monster.type))}：${S.profile.lang === 'ja' ? '対決！' : '對決！'}`;
+  return show;
+}
+$('fightBtn').onclick = () => meetMonster();
+
+const MODES = {
+  tap: { zh: '光之連擊', ja: '光の連撃', howZh: '10 秒內點怪物身上發光的弱點，把血條打光！可以花 5 顆種子放大絕招。', howJa: '10秒以内に光る弱点をタップしてHPをゼロに！種5個で必殺技も使えます。' },
+  rps: { zh: '猜拳對決', ja: 'じゃんけん勝負', howZh: '跟怪物剪刀石頭布，先贏兩次就獲勝！', howJa: '先に2勝したほうが勝ち！' },
+  beat: { zh: '節奏光圈', ja: 'リズム光輪', howZh: '光圈縮到剛好跟圓圈重疊時點下去，越準傷害越高！', howJa: '光の輪が円にぴったり重なった瞬間にタップ！' },
+};
+function meetMonster() {
+  if (!S.monster || fighting) return;
+  const M = monInfo(S.monster.type), ja = S.profile.lang === 'ja';
+  if (!S.monster.mode) { S.monster.mode = ['tap', 'rps', 'beat'][Math.floor(Math.random() * 3)]; save(); }
+  const Md = MODES[S.monster.mode];
+  sheet(`<div class="meet"><div class="meet-mon">${M.svg}</div><h3>${ja ? `${M.ja}があらわれた！` : `遇到${M.zh}了！`}</h3>
+    <p>${ja ? '光を奪った影のモンスター。倒して光を取り戻そう！' : '偷走光的暗影怪物，打倒它把光拿回來！'}</p>
+    <p class="qtag" style="--c:#E2574C">⚔️ ${ja ? Md.ja : Md.zh}</p><p class="note" style="margin-top:2px">${ja ? Md.howJa : Md.howZh}</p>
+    <button class="btn big" id="goFight">${ja ? '対決する！' : '開始對決！'}</button><button class="btn alt big" id="later" style="margin-top:8px">${ja ? 'あとで' : '等一下'}</button></div>`);
+  $('goFight').onclick = () => { closeSheet(); startBattle(); };
+  $('later').onclick = closeSheet;
+}
+
+// ===== 對決畫面 =====
+let BT = null;
+function startBattle() {
+  const M = monInfo(S.monster.type), ja = S.profile.lang === 'ja', mode = S.monster.mode, Md = MODES[mode];
+  fighting = true;
+  const el = $('battle'); el.classList.add('on');
+  el.innerHTML = `<div class="bt-top"><b>${esc(monName(M))}</b><span id="btInfo"></span><div class="hp"><i id="hpBar"></i></div></div>
+    <div class="arena" id="arena"><div class="bt-mon" id="btMon">${M.svg}</div></div>
+    <div class="bt-bottom" id="btBottom"></div><div class="bt-mode">${ja ? Md.ja : Md.zh}</div>`;
+  BT = { M, mode, hp: M.hp, max: M.hp, timers: [], raf: 0, done: false, ja };
+  setHp();
+  ({ tap: battleTap, rps: battleRps, beat: battleBeat })[mode]();
+}
+function setHp() { $('hpBar').style.width = Math.max(0, BT.hp / BT.max * 100) + '%'; }
+function hit(n, x, y) {
+  BT.hp -= n; setHp();
+  const m = $('btMon'); m.classList.remove('hurt'); void m.offsetWidth; m.classList.add('hurt');
+  if (x != null) { const f = document.createElement('div'); f.className = 'dmg'; f.textContent = '-' + n; f.style.left = x + 'px'; f.style.top = y + 'px'; $('arena').appendChild(f); setTimeout(() => f.remove(), 700); }
+  if (BT.hp <= 0) endBattle(true);
+}
+const later = (fn, ms) => BT.timers.push(setTimeout(fn, ms));
+function endBattle(win) {
+  if (BT.done) return; BT.done = true; BT.timers.forEach(clearTimeout); cancelAnimationFrame(BT.raf);
+  const { M, ja } = BT, bottom = $('btBottom');
+  $('btMon').classList.add(win ? 'beaten' : 'flee');
+  bottom.innerHTML = `<div class="bt-res"><b>${win ? (ja ? 'やった！勝利！' : '打倒了！') : (ja ? '逃げられた…' : '被它逃走了…')}</b><br>${win ? (ja ? `${M.ja}から光が戻ってきた！` : `${M.zh}身上的光回來了！`) : (ja ? 'でも少し光を落としていった。' : '不過它掉了一點光。')}</div><button class="btn big" id="btOk">${ja ? '光を受け取る' : '收下光的種子'}</button>`;
+  $('btOk').onclick = () => {
+    const n = win ? MON.win : MON.lose, msg = win ? (ja ? `${M.ja}を倒した！3490へようこそ！` : `打倒${M.zh}！3490 歡迎你！`) : null;
+    $('battle').classList.remove('on'); fighting = false; S.monster = null; save(); drawMonster();
+    addSeeds(n, $('hud'), msg, true);
+  };
+}
+
+// 1) 光之連擊
+function battleTap() {
+  const { ja } = BT, arena = $('arena'); let left = 10;
+  $('btBottom').innerHTML = `<button class="btn big ult" id="ult">✨ ${ja ? `必殺技（種 ${MON.ult} 個）` : `大絕招（花 ${MON.ult} 顆種子）`}</button>`;
+  const info = () => $('btInfo').textContent = `⏱ ${left}s`; info();
+  $('ult').onclick = () => {
+    if (S.seeds < MON.ult) return toast(ja ? '光の種が足りない！' : '光的種子不夠！');
+    S.seeds -= MON.ult; $('seedN').textContent = S.seeds; save(); $('ult').disabled = true;
+    const r = arena.getBoundingClientRect(); arena.classList.add('flash'); setTimeout(() => arena.classList.remove('flash'), 500); hit(6, r.width / 2, r.height / 2 - 40);
+  };
+  const tick = () => { if (BT.done) return; left--; info(); if (left <= 0) return endBattle(false); later(tick, 1000); };
+  later(tick, 1000);
+  const spot = () => {
+    if (BT.done) return;
+    const r = arena.getBoundingClientRect(), s = document.createElement('button'), x = r.width / 2 + (Math.random() - .5) * 170, y = r.height / 2 + (Math.random() - .5) * 170;
+    s.className = 'weak'; s.style.left = x - 26 + 'px'; s.style.top = y - 26 + 'px'; s.setAttribute('aria-label', ja ? '弱点' : '弱點');
+    s.onpointerdown = e => { e.preventDefault(); if (s.dataset.hit) return; s.dataset.hit = 1; s.classList.add('pop'); hit(1, x, y - 20); setTimeout(() => s.remove(), 200); };
+    arena.appendChild(s); setTimeout(() => s.remove(), 1000);
+    later(spot, 330 + Math.random() * 250);
+  };
+  spot();
+}
+
+// 2) 猜拳
+function battleRps() {
+  const { ja } = BT, H = ['✊', '✌️', '✋'], NZ = ['石頭', '剪刀', '布'], NJ = ['グー', 'チョキ', 'パー'];
+  let me2 = 0, mon = 0; BT.hp = BT.max; setHp();
+  const info = () => $('btInfo').textContent = `${ja ? 'あなた' : '你'} ${me2} : ${mon} ${ja ? 'モンスター' : '怪物'}`; info();
+  const draw = () => {
+    $('btBottom').innerHTML = `<p class="rps-q">${ja ? 'じゃんけん…' : '剪刀、石頭…'}</p><div class="rps">${H.map((h, i) => `<button data-i="${i}">${h}<small>${ja ? NJ[i] : NZ[i]}</small></button>`).join('')}</div>`;
+    document.querySelectorAll('.rps button').forEach(b => b.onclick = () => {
+      const a = +b.dataset.i, m = Math.floor(Math.random() * 3), res = (a - m + 3) % 3; // 0 平手 2 我贏（石頭0 贏 剪刀1）
+      const iWin = res === 2, tie = res === 0;
+      document.querySelectorAll('.rps button').forEach(x => x.disabled = true); b.classList.add('pick');
+      const say = document.createElement('div'); say.className = 'mon-hand'; say.textContent = H[m]; $('arena').appendChild(say);
+      later(() => {
+        say.remove();
+        if (tie) toast(ja ? 'あいこ！もう一回' : '平手！再一次');
+        else if (iWin) { me2++; hit(Math.ceil(BT.max / 2) + (me2 === 2 ? 99 : 0)); }
+        else { mon++; const mm = $('btMon'); mm.classList.remove('taunt'); void mm.offsetWidth; mm.classList.add('taunt'); }
+        info(); if (BT.done) return; if (mon >= 2) return endBattle(false); draw();
+      }, 900);
+    });
+  };
+  draw();
+}
+
+// 3) 節奏光圈
+function battleBeat() {
+  const { ja } = BT, arena = $('arena'), total = 9; let n = 0;
+  BT.max = BT.hp = 12; setHp();
+  const info = () => $('btInfo').textContent = `♪ ${n}/${total}`; info();
+  $('btBottom').innerHTML = `<p class="rps-q">${ja ? '光の輪が重なった瞬間にタップ！' : '光圈重疊的瞬間點下去！'}</p>`;
+  const note = () => {
+    if (BT.done) return;
+    if (n >= total) return later(() => endBattle(BT.hp <= 0), 600);
+    n++; info();
+    const r = arena.getBoundingClientRect(), x = r.width / 2 + (Math.random() - .5) * 180, y = r.height / 2 + (Math.random() - .5) * 150;
+    const t = document.createElement('button'); t.className = 'beat'; t.style.left = x - 34 + 'px'; t.style.top = y - 34 + 'px'; t.innerHTML = '<i></i>';
+    arena.appendChild(t);
+    const ring = t.firstChild, T0 = performance.now(), D = 1100; let hitDone = false;
+    const anim = () => { if (hitDone || BT.done) return; const k = (performance.now() - T0) / D, s = 2.6 - 1.6 * Math.min(k, 1.25);
+      ring.style.transform = `scale(${s})`; if (k > 1.3) { hitDone = true; t.classList.add('miss'); setTimeout(() => t.remove(), 250); return; } BT.raf = requestAnimationFrame(anim); };
+    anim();
+    t.onpointerdown = e => { e.preventDefault(); if (hitDone) return; hitDone = true;
+      const k = (performance.now() - T0) / D, diff = Math.abs(1 - k);
+      const g = diff < 0.1 ? 2 : diff < 0.25 ? 1 : 0;
+      t.classList.add(g === 2 ? 'perfect' : g ? 'good' : 'miss'); t.dataset.g = g === 2 ? 'PERFECT' : g ? 'GOOD' : 'MISS';
+      if (g) hit(g, x, y - 40); setTimeout(() => t.remove(), 300); };
+    later(note, 1450);
+  };
+  later(note, 500);
+}
 
 // ===== 到站 =====
 function nextStation() { const id = routeOf(S.profile.group).find(i => !S.done.has(i)); return CONFIG.stations.find(s => s.id === id); }
@@ -478,21 +669,23 @@ function buildTest(center) {
     return { id: i + 1, name: `大關卡 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, ja: `関門 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
   S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); fitAll();
   toast(`已產生 ${n} 個大關卡：每 ${t.spacing} 公尺一關，最遠 ${t.spacing * n / 1000} 公里`);
-  loadPois(center, true);
+  makePois(center);
 }
 
 // ===== 主迴圈 =====
 let last = performance.now(), seedTick = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (me) {
-    step(me, dt);
+  requestAnimationFrame(loop);
+  if (me) try {
+    step(me, dt); range.setLatLng(me.pos);
     if (!lastTrail || me.pos.distanceTo(lastTrail) > 3) { lastTrail = me.pos; trail.addLatLng(me.pos); }
     if (!S.gps) mates.forEach(w => { const want = L.latLng(me.pos.lat + w.off[0], me.pos.lng + w.off[1]); if (w.pos.distanceTo(want) > 4) { w.tgt = want; w.speed = CONFIG.walkSpeedDemo * (0.9 / w.lag + 0.2); } step(w, dt); });
-    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); if (!CONFIG.test.on || S.built) poisAround(); }
-  }
-  requestAnimationFrame(loop);
+    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); trackWalk(); checkMonster(); if (!CONFIG.test.on || S.built) poisAround(); }
+  } catch (e) { showErr(e); }
 }
+function showErr(e) { if (showErr.t && Date.now() - showErr.t < 10000) return; showErr.t = Date.now(); toast('⚠️ ' + (e && e.message || e)); }
+window.addEventListener('error', e => showErr(e.message));
 
 // ===== GPS 與點地圖 =====
 let watch = null;
@@ -532,7 +725,7 @@ $('ttGo').onclick = () => {
   const walk = s ? Math.max(1, Math.round(me.pos.distanceTo(s.at) / 70)) : 0;
   out.innerHTML = `<div class="res">${s ? `<small>下一站／次の駅</small><br><b>${esc(s.name)}</b><br>${esc(s.ja)}・步行約 ${walk} 分鐘／徒歩約 ${walk} 分` : '<b>全部完成！回剪票口</b>'}</div>` + rows;
 };
-$('resetBtn').onclick = () => { const b = $('resetBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確認清除所有資料'; return; } try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-poi'); } catch (_) {} location.reload(); };
+$('resetBtn').onclick = () => { const b = $('resetBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確認清除所有資料'; return; } try { localStorage.removeItem(KEY);  } catch (_) {} location.reload(); };
 
 // ===== 分頁、彈出 =====
 function sheet(h) { $('cardBody').innerHTML = h; $('sheet').classList.add('on'); }
@@ -563,7 +756,7 @@ function start() {
   const g = String(S.profile.group).padStart(2, '0');
   $('meName').textContent = S.profile.name; $('meDot').textContent = g; $('meDot').style.background = COLORS[(S.profile.group - 1) % COLORS.length];
   $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
-  makeWalkers(); applyLang(); fitAll();
+  makeWalkers(); applyLang(); fitAll(); drawMonster();
   if (CONFIG.test.on) setTimeout(() => $('gpsBtn').click(), 300); // 測試版一進來就定位，產生身邊的關卡
   if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！光的種子 ${S.seeds}`);
   requestAnimationFrame(loop);
