@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 h1,h2,h3,header b,.st-ic,.tt-head b,nav button,.btn,.hud b,.login h1{font-family:Huninn,"Noto Sans TC",system-ui,sans-serif}
-#app{display:grid;grid-template-rows:auto 1fr auto;height:100%;max-width:560px;margin:0 auto;position:relative;overflow:hidden}
+#app{display:grid;grid-template-rows:auto 1fr;height:100%;max-width:560px;margin:0 auto;position:relative;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#6EB6FF,#8FD3C1);color:#fff;border-radius:0 0 22px 22px;box-shadow:0 4px 0 rgba(45,58,107,.12);position:relative;z-index:2}
 header b{font-size:19px;letter-spacing:1px;text-shadow:0 2px 0 rgba(45,58,107,.25)}header small{opacity:.9;font-size:12px;display:block}
 .me-chip{margin-left:auto;background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;display:flex;align-items:center;gap:6px;font-size:13px;box-shadow:0 3px 0 rgba(45,58,107,.15);border:0;font-family:inherit}
@@ -26,21 +26,20 @@ main{position:relative;overflow:hidden}
 .view{position:absolute;inset:0;overflow:auto;background:var(--paper);display:none;padding:16px;z-index:1000}
 .view.on{display:block}
 main.tt .bar,main.tt .dock,main.tt .hud{display:none}
-nav{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -3px 0 rgba(45,58,107,.06);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:2}
-nav button{border:0;background:none;font-size:15px;padding:10px 0;color:#8a94a8;min-height:52px}
-nav button.on{color:var(--blue)}
-nav small{display:block;font-size:11px;font-family:"Noto Sans TC",sans-serif}
+nav{display:flex;background:rgba(255,255,255,.35);border-radius:999px;padding:3px;gap:2px}
+nav button{border:0;background:none;font-size:14px;padding:0 12px;color:#fff;min-height:36px;border-radius:999px;cursor:pointer}
+nav button.on{background:#fff;color:var(--blue);box-shadow:0 2px 0 rgba(45,58,107,.15)}
 .bar{position:absolute;left:12px;right:12px;top:12px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pill{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 3px 0 rgba(45,58,107,.15);border:2px solid var(--mint)}
 .btn{border:0;border-radius:999px;font-size:16px;padding:10px 16px;min-height:46px;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 4px 0 #D9603F}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #D9603F}
 .btn.alt{background:#fff;color:var(--navy);box-shadow:0 4px 0 #C9D8EA;border:2px solid #E2ECF8}
 .btn.big{width:100%;font-size:18px}
-.dock{position:absolute;left:12px;bottom:14px;z-index:500;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.dock{position:absolute;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:500;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .dock .btn{font-size:14px;min-height:42px;padding:8px 14px}
 .arrive{position:absolute;left:50%;bottom:96px;transform:translateX(-50%) scale(.6);opacity:0;z-index:520;transition:.25s;pointer-events:none;white-space:nowrap;font-size:18px}
 .arrive.on{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto;animation:hop 1.1s ease-in-out infinite}
-.hud{position:absolute;right:12px;bottom:14px;z-index:510;background:#fff;border-radius:22px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(45,58,107,.18);border:3px solid #FFE08A}
+.hud{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:510;background:#fff;border-radius:22px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(45,58,107,.18);border:3px solid #FFE08A}
 .hud svg{width:44px;height:44px}
 .hud b{font-size:30px;line-height:1;color:#E08A1E;display:block}.hud small{font-size:11px;color:#8a7a5a}
 .hud.bump{animation:bump .35s ease-out}
@@ -99,18 +98,26 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 .res b{font-size:22px;color:var(--navy)}
 .row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed #d8cdb5;font-size:15px}
 .note{font-size:12px;color:#8a94a8;margin-top:12px;line-height:1.6}
+/* 小關卡 */
+.poi{width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid var(--c);display:grid;place-items:center;font-size:17px;box-shadow:0 3px 0 rgba(45,58,107,.18);cursor:pointer}
+.poi.done{background:#F0FFF6;border-color:#7ED3A8;color:#3E9E6E;font-weight:700;opacity:.8}
+.arrive.quiz{background:#7C5CE0;box-shadow:0 4px 0 #5A3DB8;max-width:86%;overflow:hidden;text-overflow:ellipsis}
+.qtag{display:inline-block;background:#fff;border:2px solid var(--c);border-radius:999px;padding:3px 10px;font-size:13px;margin:0 0 6px}
+.opts{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.opt{font:inherit;font-size:17px;text-align:left;padding:12px 14px;min-height:50px;border-radius:14px;border:2px solid #E2ECF8;background:#fff;color:var(--ink);cursor:pointer}
+.opt.right{background:#E7F8EE;border-color:#3CB371}.opt.wrong{background:#FDECEA;border-color:#E2574C}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
-<header><div><b>光的種子</b><small id="who">蘭陽停靠站・3490 列車</small></div><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
+<header><b>光的種子</b><nav><button class="on" data-v="map">地圖</button><button data-v="tt">時刻表</button></nav><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
 <main>
  <div id="map"></div>
  <div class="clouds"></div><div class="frame"></div>
  <div class="bar"><span class="pill" id="mode"></span><span class="pill" id="acc" hidden></span></div>
- <div class="dock"><button class="btn alt" id="gpsBtn"></button><button class="btn alt" id="pinBtn"></button></div>
- <button class="btn arrive" id="arriveBtn"></button>
+ <div class="dock"><button class="btn alt" id="gpsBtn"></button><button class="btn alt" id="modeBtn"></button></div>
+ <button class="btn arrive" id="arriveBtn"></button><button class="btn arrive quiz" id="quizBtn"></button>
  <div class="hud" id="hud" aria-live="polite">
   <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#FFF3C4"/><path d="M22 34 C13 34 11 25 16 19 C19 15 22 12 22 12 C22 12 25 15 28 19 C33 25 31 34 22 34 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="2"/><path d="M22 12 C22 8 25 5 29 5 C29 9 26 12 22 12 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="18.5" cy="25" r="1.6" fill="#7A4B2A"/><circle cx="25.5" cy="25" r="1.6" fill="#7A4B2A"/><path d="M19.5 29 q2.5 2 5 0" stroke="#7A4B2A" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
   <div><b id="seedN">0</b><small id="seedLbl">光的種子</small></div>
@@ -127,7 +134,6 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
  <div class="toast" id="toast"></div>
  <div class="sheet" id="sheet"><div class="card" id="cardBody"></div></div>
 </main>
-<nav><button class="on" data-v="map">地圖<small>マップ</small></button><button data-v="tt">列車時刻<small>時刻表</small></button></nav>
 
 <div class="login" id="login">
  <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true"><ellipse cx="75" cy="102" rx="58" ry="6" fill="rgba(0,0,0,.08)"/><path d="M75 92 C48 92 40 66 55 48 C64 37 75 26 75 26 C75 26 86 37 95 48 C110 66 102 92 75 92 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="4"/><path d="M75 26 C75 14 85 6 98 6 C98 18 88 26 75 26 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="3"/><circle cx="65" cy="66" r="4" fill="#7A4B2A"/><circle cx="85" cy="66" r="4" fill="#7A4B2A"/><path d="M68 76 q7 6 14 0" stroke="#7A4B2A" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="58" cy="74" r="4" fill="#FFB3A1" opacity=".7"/><circle cx="92" cy="74" r="4" fill="#FFB3A1" opacity=".7"/></svg>
@@ -165,34 +171,35 @@ const CONFIG = {
   walkSpeedDemo: 9,
   // 光的種子：地圖切成格子，每格可能長出一顆；同一格每 regrowMin 分鐘重新長出
   seeds: { cell: 25, chance: 0.55, showRadius: 90, pickRadius: 20, goldEvery: 9, regrowMin: 15, stationBonus: 10 },
-  test: { on: !/mode=jiaoxi/.test(location.search), spacing: 10, count: 5, arriveRadius: 6, seedCell: 8, pickRadius: 15, showRadius: 40 },
+  test: { on: !/mode=jiaoxi/.test(location.search), spacing: 400, count: 5 }, // 測試版：大關卡從近到遠，每 400 公尺一關，最遠 2 公里
 };
 const COLORS = ['#FF7A7A','#FF9F43','#F7C948','#7ED957','#3CC6A8','#4AB3F4','#5B8DEF','#9B7CF2','#E57ADB','#FF6F91','#C98B5C','#8BC34A','#00BCD4','#3F51B5','#E91E63','#FF5722','#795548','#607D8B','#26A69A','#AB47BC'];
 const T = {
-  zh: { demo:'示範模式：點地圖讓車廂走過去', gpsMode:'GPS 模式：跟著你走', gps:'📍 改用 GPS', back:'🧪 回示範模式', pin:'📌 座標', seeds:'光的種子', arrive:'🚉 到站了！打卡', name:'暱稱', group:'組別（車廂）', go:'出發！', note:'資料只存在這支手機，不會上傳。', needName:'請輸入暱稱', far:'再走近一點才採得到', got:'採到光的種子', gold:'金色光的種子！', welcome:'歡迎回來' },
-  ja: { demo:'デモ：地図をタップして移動', gpsMode:'GPS モード', gps:'📍 GPS を使う', back:'🧪 デモに戻る', pin:'📌 座標', seeds:'光の種', arrive:'🚉 到着！チェックイン', name:'ニックネーム', group:'グループ（車両）', go:'出発！', note:'データはこの端末にだけ保存されます。', needName:'ニックネームを入力してください', far:'もう少し近づいてください', got:'光の種をゲット', gold:'金色の光の種！', welcome:'おかえりなさい' },
+  zh: { demo:'示範模式：點地圖讓車廂走過去', gpsMode:'GPS 模式：跟著你走', gps:'📍 改用 GPS', back:'🧪 回示範模式', pin:'📌 座標', toJx:'🏯 切到礁溪正式版', toTest:'🧪 切到附近測試版', seeds:'光的種子', arrive:'🚉 到站了！打卡', name:'暱稱', group:'組別（車廂）', go:'出發！', note:'資料只存在這支手機，不會上傳。', needName:'請輸入暱稱', far:'再走近一點才採得到', got:'採到光的種子', gold:'金色光的種子！', welcome:'歡迎回來' },
+  ja: { demo:'デモ：地図をタップして移動', gpsMode:'GPS モード', gps:'📍 GPS を使う', back:'🧪 デモに戻る', pin:'📌 座標', toJx:'🏯 礁渓本番へ', toTest:'🧪 近くでテスト', seeds:'光の種', arrive:'🚉 到着！チェックイン', name:'ニックネーム', group:'グループ（車両）', go:'出発！', note:'データはこの端末にだけ保存されます。', needName:'ニックネームを入力してください', far:'もう少し近づいてください', got:'光の種をゲット', gold:'金色の光の種！', welcome:'おかえりなさい' },
 };
-const routeOf = g => { const n = CONFIG.stations.length, s = (g - 1) % n; return CONFIG.stations.map((_, i) => CONFIG.stations[(s + i) % n].id); };
+const routeOf = g => { if (CONFIG.test.on) return CONFIG.stations.map(s => s.id); const n = CONFIG.stations.length, s = (g - 1) % n; return CONFIG.stations.map((_, i) => CONFIG.stations[(s + i) % n].id); };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
 
 // ===== 存在這支手機 =====
 const KEY = 'lanyang3490-seeds-' + (CONFIG.test.on ? 'test' : 'jiaoxi');
-const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, pin: false };
+const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, quiz: new Set(), qUsed: [] };
 const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, profile: S.profile, seeds: S.seeds, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
     stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
 }
 const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
 if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || [];
+  if (CONFIG.test.on && SAVED.v !== 3) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
-if (CONFIG.test.on && S.built) applyTestRadius();
-function applyTestRadius() { CONFIG.arriveRadius = CONFIG.test.arriveRadius; CONFIG.seeds.cell = CONFIG.test.seedCell; CONFIG.seeds.pickRadius = CONFIG.test.pickRadius; CONFIG.seeds.showRadius = CONFIG.test.showRadius; }
+if (!S.profile) { try { const o = JSON.parse(localStorage.getItem('lanyang3490-seeds-' + (CONFIG.test.on ? 'jiaoxi' : 'test')) || 'null'); if (o?.profile) S.profile = o.profile; } catch (_) {} }
 
 // ===== 地圖 =====
 const map = L.map('map', { zoomControl: false, attributionControl: true, maxZoom: 21 }).setView(CONFIG.center, 17);
@@ -285,6 +292,136 @@ function addSeeds(n, fromEl) {
 }
 function bumpHud() { $('seedN').textContent = S.seeds; const h = $('hud'); h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); }
 
+// ===== 小關卡題庫（中／日）：q=題目 o=選項 a=正確選項 e=解說；選項是字串時中日共用 =====
+const QUIZ = [
+  { q: ['礁溪最有名的是什麼？', '礁渓で一番有名なものは？'], o: [['溫泉', '温泉'], ['雪景', '雪景色'], ['沙漠', '砂漠']], a: 0, e: ['礁溪是少見的平地溫泉。', '礁渓は珍しい平地の温泉地です。'] },
+  { q: ['礁溪溫泉被稱為「美人湯」，泉質是？', '「美人の湯」と呼ばれる礁渓温泉の泉質は？'], o: [['碳酸氫鈉泉', '炭酸水素ナトリウム泉'], ['硫磺泉', '硫黄泉'], ['鐵泉', '鉄泉']], a: 0, e: ['無色無味，泡完皮膚滑滑的。', '無色無臭で、肌がすべすべになります。'] },
+  { q: ['泡溫泉前應該先做什麼？', '温泉に入る前にすることは？'], o: [['把身體洗乾淨', '体を洗う'], ['喝一杯酒', 'お酒を飲む'], ['跑步', '走る']], a: 0, e: ['先洗乾淨再入池，是台日共通的禮儀。', '体を洗ってから入るのが台湾と日本共通のマナーです。'] },
+  { q: ['宜蘭的舊名「噶瑪蘭」來自？', '宜蘭の旧名「カバラン（噶瑪蘭）」の由来は？'], o: [['原住民族的名字', '先住民族の名前'], ['一種花', '花の名前'], ['一條河', '川の名前']], a: 0, e: ['來自噶瑪蘭族。', 'カバラン族に由来します。'] },
+  { q: ['宜蘭外海那座像烏龜的島叫什麼？', '宜蘭の沖にある亀の形の島は？'], o: [['龜山島', '亀山島'], ['綠島', '緑島'], ['蘭嶼', '蘭嶼']], a: 0, e: ['從礁溪、頭城海邊就看得到。', '礁渓や頭城の海辺から見えます。'] },
+  { q: ['宜蘭有名的蔥產自哪裡？', '宜蘭の有名なネギの産地は？'], o: [['三星', '三星'], ['礁溪', '礁渓'], ['頭城', '頭城']], a: 0, e: ['三星蔥又香又嫩。', '三星ネギは香りがよく柔らかいです。'] },
+  { q: ['從台北走國道5號到宜蘭，會經過哪條長隧道？', '台北から国道5号で宜蘭へ行くとき通る長いトンネルは？'], o: [['雪山隧道', '雪山トンネル'], ['玉山隧道', '玉山トンネル'], ['阿里山隧道', '阿里山トンネル']], a: 0, e: ['雪山隧道全長約 12.9 公里。', '雪山トンネルは全長約 12.9 km です。'] },
+  { q: ['宜蘭國際童玩藝術節在哪裡舉辦？', '宜蘭国際童玩芸術祭の会場は？'], o: [['冬山河親水公園', '冬山河親水公園'], ['礁溪溫泉公園', '礁渓温泉公園'], ['羅東夜市', '羅東夜市']], a: 0, e: ['夏天的玩水盛會。', '夏の水遊びの一大イベントです。'] },
+  { q: ['礁溪協天廟主要供奉哪一位？', '礁渓協天廟に主に祀られているのは？'], o: [['關聖帝君', '関聖帝君（関羽）'], ['媽祖', '媽祖'], ['土地公', '土地公']], a: 0, e: ['協天廟主祀關聖帝君。', '協天廟の主神は関聖帝君です。'] },
+  { q: ['宜蘭名產「牛舌餅」的形狀像什麼？', '宜蘭名物「牛舌餅」の形は何に似ている？'], o: [['牛的舌頭', '牛の舌'], ['月亮', '月'], ['星星', '星']], a: 0, e: ['長長扁扁，就像牛舌頭。', '細長く平たい形が牛の舌に似ています。'] },
+  { q: ['宜蘭位在台灣的哪一邊？', '宜蘭は台湾のどのあたり？'], o: [['東北部', '北東部'], ['西南部', '南西部'], ['正中央', '中央']], a: 0, e: ['宜蘭在台灣東北部的蘭陽平原。', '宜蘭は台湾北東部の蘭陽平原にあります。'] },
+  { q: ['扶輪社（Rotary）創立於哪一年？', 'ロータリークラブが創立されたのは？'], o: ['1905', '1950', '1968'], a: 0, e: ['1905 年創立於美國芝加哥。', '1905 年、アメリカ・シカゴで創立。'] },
+  { q: ['扶輪社的創辦人是誰？', 'ロータリーの創始者は？'], o: [['保羅・哈理斯', 'ポール・ハリス'], ['愛迪生', 'エジソン'], ['林肯', 'リンカーン']], a: 0, e: ['Paul Harris，一位律師。', '弁護士のポール・ハリスです。'] },
+  { q: ['第一個扶輪青年服務團（Rotaract）成立於哪一年？', '最初のローターアクトクラブができたのは？'], o: ['1968', '1905', '2000'], a: 0, e: ['1968 年成立於美國。', '1968 年にアメリカで誕生しました。'] },
+  { q: ['Rotaract 這個字是由哪兩個字組成？', '「Rotaract」はどの2語の組み合わせ？'], o: ['Rotary + Action', 'Rotate + Act', 'Road + Track'], a: 0, e: ['扶輪＋行動。', 'ロータリー＋アクションです。'] },
+  { q: ['扶輪的座右銘「超我服務」英文是？', 'ロータリーのモットー「超我の奉仕」の英語は？'], o: ['Service Above Self', 'Time Is Money', 'Just Do It'], a: 0, e: ['Service Above Self。', 'Service Above Self です。'] },
+  { q: ['扶輪「四大考驗」的第一問是？', 'ロータリーの「四つのテスト」の最初の問いは？'], o: [['是否屬實', '真実かどうか'], ['是否賺錢', '儲かるかどうか'], ['是否好玩', '楽しいかどうか']], a: 0, e: ['第一問：是否屬實？', '一つ目は「真実かどうか」です。'] },
+  { q: ['扶輪的標誌是什麼形狀？', 'ロータリーのマークの形は？'], o: [['齒輪', '歯車'], ['火車頭', '機関車'], ['星星', '星']], a: 0, e: ['金色的齒輪。', '金色の歯車です。'] },
+  { q: ['「扶青」是哪個名稱的簡稱？', '「扶青」は何の略？'], o: [['扶輪青年服務團', 'ローターアクトクラブ'], ['扶輪青年旅行團', 'ロータリー青年旅行団'], ['扶手青年會', '手すり青年会']], a: 0, e: ['扶青＝扶輪青年服務團（Rotaract）。', '扶青＝ローターアクトクラブのことです。'] },
+  { q: ['這次年會「蘭陽停靠站」是扶青第幾站？', '今回の年次大会「蘭陽停靠站」はローターアクトの第何駅？'], o: ['37', '30', '3490'], a: 0, e: ['扶青第 37 站，看見每道光！', '第 37 駅、すべての光を見つけよう！'] },
+  { q: ['我們這列火車的車次（地區編號）是？', '私たちの列車番号（地区番号）は？'], o: ['3490', '2700', '1968'], a: 0, e: ['國際扶輪 3490 地區。', '国際ロータリー第 3490 地区です。'] },
+  { q: ['一起來交流的日本扶青夥伴來自哪個地區？', '一緒に交流する日本のローターアクターはどの地区？'], o: ['2700', '3490', '1905'], a: 0, e: ['歡迎 2700 地區的朋友！', '2700 地区の皆さん、ようこそ！'] },
+  { q: ['日文「ありがとう」是什麼意思？', '中国語の「謝謝（シエシエ）」の意味は？'], o: [['謝謝', 'ありがとう'], ['你好', 'こんにちは'], ['再見', 'さようなら']], a: 0, e: ['謝謝＝ありがとう。', '謝謝＝ありがとう。'] },
+  { q: ['日文「おいしい」是什麼意思？', '中国語の「好吃（ハオチー）」の意味は？'], o: [['好吃', 'おいしい'], ['好熱', '暑い'], ['好累', '疲れた']], a: 0, e: ['好吃＝おいしい。', '好吃＝おいしい。'] },
+  { q: ['車站的「月台」，日文叫什麼？', '中国語の「月台」は日本語で？'], o: ['ホーム', '切符', '改札'], a: 0, e: ['月台＝ホーム；車票＝切符；剪票口＝改札。', '月台＝ホーム、車票＝切符、剪票口＝改札。'] },
+  { q: ['台灣最高的山是？', '台湾で一番高い山は？'], o: [['玉山', '玉山'], ['雪山', '雪山'], ['合歡山', '合歓山']], a: 0, e: ['玉山約 3,952 公尺，比富士山還高。', '玉山は約 3,952 m で富士山より高いです。'] },
+  { q: ['日本最高的山是？', '日本で一番高い山は？'], o: [['富士山', '富士山'], ['阿蘇山', '阿蘇山'], ['高尾山', '高尾山']], a: 0, e: ['富士山約 3,776 公尺。', '富士山は約 3,776 m です。'] },
+  { q: ['珍珠奶茶起源於哪裡？', 'タピオカミルクティー発祥の地は？'], o: [['台灣', '台湾'], ['日本', '日本'], ['美國', 'アメリカ']], a: 0, e: ['台灣之光！', '台湾生まれです！'] },
+  { q: ['日本的貨幣單位是？', '日本の通貨単位は？'], o: [['日圓', '円'], ['新台幣', '台湾ドル'], ['美元', '米ドル']], a: 0, e: ['日本用日圓，台灣用新台幣。', '日本は円、台湾は台湾ドルです。'] },
+  { q: ['「7-ELEVEN」這個名字原本的意思是？', '「セブン-イレブン」の名前の由来は？'], o: [['早上7點營業到晚上11點', '朝7時から夜11時まで営業'], ['7樓11號', '7階11号室'], ['7個人開了11天', '7人で11日間営業']], a: 0, e: ['以前的營業時間是 7 點到 11 點。', '昔の営業時間が 7 時〜23 時だったからです。'] },
+  { q: ['一般說彩虹有幾種顏色？', '虹は一般に何色と言われる？'], o: ['7', '5', '10'], a: 0, e: ['紅橙黃綠藍靛紫。', '赤・橙・黄・緑・青・藍・紫の7色。'] },
+  { q: ['光一秒鐘大約可以繞地球幾圈？', '光は1秒で地球を約何周できる？'], o: [['約 7 圈半', '約 7 周半'], ['1 圈', '1 周'], ['100 圈', '100 周']], a: 0, e: ['光速約每秒 30 萬公里。', '光の速さは秒速約 30 万 km です。'] },
+  { q: ['夏天夜晚會自己發光的小昆蟲是？', '夏の夜に自分で光る小さな虫は？'], o: [['螢火蟲', 'ホタル'], ['蜜蜂', 'ミツバチ'], ['蝴蝶', 'チョウ']], a: 0, e: ['螢火蟲用光來找同伴。', 'ホタルは光で仲間を探します。'] },
+  { q: ['植物用光把水和二氧化碳變成養分，叫做？', '植物が光で水と二酸化炭素から栄養を作ることを？'], o: [['光合作用', '光合成'], ['蒸發作用', '蒸発'], ['呼吸作用', '呼吸']], a: 0, e: ['光的種子也靠光長大！', '光の種も光で育ちます！'] },
+];
+
+// ===== 小關卡：OpenStreetMap 抓附近的 7-11、全家、學校、公園、廟 =====
+const POI = { radius: CONFIG.test.on ? 2300 : 1800, quizRadius: 30, showRadius: 700, max: 300, correct: 5, wrong: 1 };
+const POI_KEY = KEY + '-poi';
+const POI_TYPE = {
+  s711: { ic: '🏪', zh: '7-ELEVEN', ja: 'セブン-イレブン', c: '#2E9E5B' },
+  fami: { ic: '🏪', zh: '全家', ja: 'ファミリーマート', c: '#2F80ED' },
+  school: { ic: '🏫', zh: '學校', ja: '学校', c: '#9B6BDF' },
+  park: { ic: '🌳', zh: '公園', ja: '公園', c: '#4CAF50' },
+  temple: { ic: '🏮', zh: '廟', ja: '廟', c: '#E2574C' },
+};
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+let pois = [], poiCenter = null, poiLoading = false;
+const poiMarks = new Map();
+function poiType(t) {
+  const nm = (t.name || '') + ' ' + (t.brand || '') + ' ' + (t['brand:en'] || '');
+  if (t.shop === 'convenience') return /全家|family/i.test(nm) ? 'fami' : /7-?eleven|7-?11|統一超商|セブン/i.test(nm) ? 's711' : null;
+  if (t.amenity === 'school') return 'school';
+  if (t.leisure === 'park') return 'park';
+  if (t.amenity === 'place_of_worship') return 'temple';
+  return null;
+}
+async function loadPois(center, force) {
+  if (poiLoading) return;
+  try { const c = JSON.parse(localStorage.getItem(POI_KEY) || 'null');
+    if (!force && c && L.latLng(c.center).distanceTo(center) < 800) { pois = c.list; poiCenter = L.latLng(c.center); return; } } catch (_) {}
+  poiLoading = true;
+  const R = POI.radius, a = `(around:${R},${center.lat.toFixed(5)},${center.lng.toFixed(5)})`;
+  const q = `[out:json][timeout:25];(nwr["shop"="convenience"]${a};nwr["amenity"="school"]["name"]${a};nwr["leisure"="park"]["name"]${a};nwr["amenity"="place_of_worship"]["name"]${a};);out center tags;`;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      if (!r.ok) continue;
+      const j = await r.json(), list = [];
+      for (const e of j.elements || []) {
+        const t = e.tags || {}, type = poiType(t), lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
+        if (!type || lat == null) continue;
+        const at = L.latLng(lat, lng);
+        if (CONFIG.stations.some(s => at.distanceTo(s.at) < 60)) continue; // 跟大關卡重疊就不要
+        list.push({ id: e.type[0] + e.id, type, name: t.name || POI_TYPE[type].zh, ja: t['name:ja'] || '', at: [lat, lng], d: at.distanceTo(center) });
+      }
+      list.sort((x, y) => x.d - y.d); pois = list.slice(0, POI.max); poiCenter = center;
+      try { localStorage.setItem(POI_KEY, JSON.stringify({ center: [center.lat, center.lng], list: pois, at: Date.now() })); } catch (_) {}
+      poiLoading = false; poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
+      toast(`附近有 ${pois.length} 個小關卡`); return;
+    } catch (_) {}
+  }
+  poiLoading = false; toast('小關卡載入失敗，稍後會自動再試');
+}
+function poiIcon(p) {
+  const T2 = POI_TYPE[p.type], done = S.quiz.has(p.id);
+  return L.divIcon({ className: '', html: `<div class="poi${done ? ' done' : ''}" style="--c:${T2.c}"><span>${done ? '✓' : T2.ic}</span></div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+}
+function poisAround() {
+  if (!poiCenter && !poiLoading && Date.now() - (poisAround.t || 0) > 60000) { poisAround.t = Date.now(); loadPois(me.pos); }
+  if (S.gps && poiCenter && me.pos.distanceTo(poiCenter) > POI.radius - 600 && !poiLoading) loadPois(me.pos, true);
+  let near = null, nd = Infinity;
+  for (const p of pois) {
+    const d = me.pos.distanceTo(p.at); let m = poiMarks.get(p.id);
+    if (d > POI.showRadius) { if (m) { map.removeLayer(m); poiMarks.delete(p.id); } continue; }
+    if (!m) { m = L.marker(p.at, { icon: poiIcon(p), zIndexOffset: 300 }).addTo(map); m.on('click', () => openQuiz(p)); poiMarks.set(p.id, m); }
+    if (!S.quiz.has(p.id) && d <= POI.quizRadius && d < nd) { near = p; nd = d; }
+  }
+  quizNear = near;
+  const b = $('quizBtn'), show = !!near && !$('arriveBtn').classList.contains('on');
+  b.classList.toggle('on', show);
+  if (show) b.textContent = `❓ ${poiName(near)}：${S.profile.lang === 'ja' ? 'クイズ' : '答題'}`;
+}
+let quizNear = null;
+const poiName = p => S.profile.lang === 'ja' ? (p.ja || (p.type === 's711' || p.type === 'fami' ? POI_TYPE[p.type].ja : p.name)) : p.name;
+const L2 = (v, i) => Array.isArray(v) ? v[i] : v;
+function openQuiz(p) {
+  const T2 = POI_TYPE[p.type], ja = S.profile.lang === 'ja', li = ja ? 1 : 0;
+  if (S.quiz.has(p.id)) return sheet(`<h3>${T2.ic} ${esc(poiName(p))}</h3><p>${ja ? 'この小関門はクリア済みです。' : '這個小關卡已經答過囉！'}</p><button class="btn big" id="okB">OK</button>`) || ($('okB').onclick = closeSheet);
+  if (me.pos.distanceTo(p.at) > POI.quizRadius) return toast(ja ? `あと ${Math.round(me.pos.distanceTo(p.at) - POI.quizRadius)} m 近づいて！` : `再走近 ${Math.round(me.pos.distanceTo(p.at) - POI.quizRadius)} 公尺就能答題`);
+  // 盡量不重複抽同一題
+  const used = new Set(S.qUsed), pool = QUIZ.map((_, i) => i).filter(i => !used.has(i));
+  const qi = (pool.length ? pool : QUIZ.map((_, i) => i))[Math.floor(Math.random() * (pool.length || QUIZ.length))], Q = QUIZ[qi];
+  const order = Q.o.map((_, i) => i).sort(() => Math.random() - .5);
+  sheet(`<p class="qtag" style="--c:${T2.c}">${T2.ic} ${esc(poiName(p))}・${ja ? '小関門' : '小關卡'}</p><h3>${esc(Q.q[li])}</h3><p class="note" style="margin-top:0">${esc(Q.q[1 - li])}</p>
+    <div class="opts">${order.map(i => `<button class="opt" data-i="${i}">${esc(L2(Q.o[i], li))}</button>`).join('')}</div><div id="qRes"></div>`);
+  document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const ok = +b.dataset.i === Q.a, n = ok ? POI.correct : POI.wrong;
+    document.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (+x.dataset.i === Q.a) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    S.quiz.add(p.id); S.qUsed = [...S.qUsed, qi].slice(-(QUIZ.length - 3)); addSeeds(n, b); save();
+    poiMarks.get(p.id)?.setIcon(poiIcon(p));
+    $('qRes').innerHTML = `<p><b>${ok ? (ja ? '正解！' : '答對了！') : (ja ? '残念！' : '答錯了～')}</b>${ja ? '光の種' : '光的種子'} +${n}</p><p>${esc(Q.e[li])}</p><button class="btn big" id="okB">${ja ? '次へ' : '繼續出發'}</button>`;
+    $('okB').onclick = closeSheet;
+  });
+}
+$('quizBtn').onclick = () => quizNear && openQuiz(quizNear);
+
 // ===== 到站 =====
 function nextStation() { const id = routeOf(S.profile.group).find(i => !S.done.has(i)); return CONFIG.stations.find(s => s.id === id); }
 $('arriveBtn').onclick = () => {
@@ -297,14 +434,15 @@ function checkArrive() { const s = nextStation(), on = !!s && me.pos.distanceTo(
 
 // ===== 測試模式：在你附近產生打卡點 =====
 function buildTest(center) {
-  const t = CONFIG.test, n = t.count, r = t.spacing / (2 * Math.sin(Math.PI / n));
-  const mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(center.lat * Math.PI / 180));
+  const t = CONFIG.test, n = t.count, mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(center.lat * Math.PI / 180));
+  const brg = Math.random() * 2 * Math.PI; // 隨機一個方向，從近到遠排開
   CONFIG.center = [center.lat, center.lng];
   CONFIG.hotel = { name: '起點（剪票口）', ja: 'スタート', at: [center.lat, center.lng] };
-  CONFIG.stations = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n;
-    return { id: i + 1, name: '測試站 ' + (i + 1), ja: 'テスト駅 ' + (i + 1), at: [center.lat - r * Math.sin(a) * mLat + (r + 6) * mLat, center.lng + r * Math.cos(a) * mLng] }; });
-  applyTestRadius(); S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); map.setView(center, 20);
-  toast(`已在你附近產生 ${n} 個打卡點，相距 ${t.spacing} 公尺`);
+  CONFIG.stations = Array.from({ length: n }, (_, i) => { const d = t.spacing * (i + 1);
+    return { id: i + 1, name: `測試大關卡 ${i + 1}（${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'}）`, ja: `テスト関門 ${i + 1}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
+  S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); map.setView(center, 16);
+  toast(`已產生 ${n} 個大關卡：每 ${t.spacing} 公尺一關，最遠 ${t.spacing * n / 1000} 公里`);
+  loadPois(center, true);
 }
 
 // ===== 主迴圈 =====
@@ -315,7 +453,7 @@ function loop(now) {
     step(me, dt);
     if (!lastTrail || me.pos.distanceTo(lastTrail) > 3) { lastTrail = me.pos; trail.addLatLng(me.pos); }
     if (!S.gps) mates.forEach(w => { const want = L.latLng(me.pos.lat + w.off[0], me.pos.lng + w.off[1]); if (w.pos.distanceTo(want) > 4) { w.tgt = want; w.speed = CONFIG.walkSpeedDemo * (0.9 / w.lag + 0.2); } step(w, dt); });
-    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); }
+    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); if (!CONFIG.test.on || S.built) poisAround(); }
   }
   requestAnimationFrame(loop);
 }
@@ -323,7 +461,8 @@ function loop(now) {
 // ===== GPS 與點地圖 =====
 let watch = null;
 $('gpsBtn').onclick = () => {
-  if (S.gps) { navigator.geolocation.clearWatch(watch); S.gps = false; setModeText(); $('acc').hidden = true; mates.forEach(w => w.m.setOpacity(1)); return; }
+  if (S.gps) { navigator.geolocation.clearWatch(watch); S.gps = false; setModeText(); $('acc').hidden = true; me.tgt = null; me.pos = L.latLng(CONFIG.center); me.m.setLatLng(me.pos); mates.forEach(w => { w.pos = L.latLng(CONFIG.center); w.m.setLatLng(w.pos); w.m.setOpacity(1); });
+    trail.setLatLngs([]); lastTrail = null; map.setView(CONFIG.center, 17); return; }
   if (!navigator.geolocation) return toast('這支手機不支援定位');
   watch = navigator.geolocation.watchPosition(p => {
     const ll = L.latLng(p.coords.latitude, p.coords.longitude), acc = Math.round(p.coords.accuracy);
@@ -333,13 +472,12 @@ $('gpsBtn').onclick = () => {
     if (me.pos.distanceTo(ll) > Math.max(3, acc * 0.3)) { me.tgt = ll; me.speed = Math.max(1.2, me.pos.distanceTo(ll) / 2); }
   }, () => { if (!S.gps) toast('定位失敗：請允許定位，並用 Safari 或 Chrome 開啟'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
 };
-$('pinBtn').onclick = () => { S.pin = !S.pin; $('pinBtn').classList.toggle('alt', !S.pin); toast(S.pin ? '座標模式：點地圖看經緯度' : '座標模式關閉'); };
+$('modeBtn').onclick = () => { location.href = location.pathname + (CONFIG.test.on ? '?mode=jiaoxi' : ''); };
 map.on('click', e => {
-  if (S.pin) { const t = `[${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}]`; L.popup().setLatLng(e.latlng).setContent(t).openOn(map); try { navigator.clipboard.writeText(t); } catch (_) {} return; }
   if (S.gps || !me) return;
   me.tgt = e.latlng; me.speed = CONFIG.walkSpeedDemo;
 });
-function setModeText() { $('mode').textContent = S.gps ? tx('gpsMode') : tx('demo'); $('gpsBtn').textContent = S.gps ? tx('back') : tx('gps'); $('pinBtn').textContent = tx('pin'); $('seedLbl').textContent = tx('seeds'); $('arriveBtn').textContent = tx('arrive'); }
+function setModeText() { $('mode').textContent = S.gps ? tx('gpsMode') : tx('demo'); $('gpsBtn').textContent = S.gps ? tx('back') : tx('gps'); $('modeBtn').textContent = CONFIG.test.on ? tx('toJx') : tx('toTest'); $('mode').textContent = (CONFIG.test.on ? '🧪 ' : '🏯 ') + $('mode').textContent; $('seedLbl').textContent = tx('seeds'); $('arriveBtn').textContent = tx('arrive'); }
 
 // ===== 列車時刻 =====
 $('ttGo').onclick = () => {
@@ -351,7 +489,7 @@ $('ttGo').onclick = () => {
   const walk = s ? Math.max(1, Math.round(me.pos.distanceTo(s.at) / 70)) : 0;
   out.innerHTML = `<div class="res">${s ? `<small>下一站／次の駅</small><br><b>${esc(s.name)}</b><br>${esc(s.ja)}・步行約 ${walk} 分鐘／徒歩約 ${walk} 分` : '<b>全部完成！回剪票口</b>'}</div>` + rows;
 };
-$('resetBtn').onclick = () => { const b = $('resetBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確認清除所有資料'; return; } try { localStorage.removeItem(KEY); } catch (_) {} location.reload(); };
+$('resetBtn').onclick = () => { const b = $('resetBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確認清除所有資料'; return; } try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-poi'); } catch (_) {} location.reload(); };
 
 // ===== 分頁、彈出 =====
 function sheet(h) { $('cardBody').innerHTML = h; $('sheet').classList.add('on'); }
@@ -376,8 +514,8 @@ $('loginForm').onsubmit = e => { e.preventDefault(); const name = $('nm').value.
 function start() {
   const g = String(S.profile.group).padStart(2, '0');
   $('meName').textContent = S.profile.name; $('meDot').textContent = g; $('meDot').style.background = COLORS[(S.profile.group - 1) % COLORS.length];
-  $('who').textContent = `第 ${g} 節車廂・車次 3490-${g}`; $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
-  setModeText(); makeWalkers(); drawStations(); map.setView(CONFIG.center, S.built ? 20 : 17);
+  $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
+  setModeText(); makeWalkers(); drawStations(); map.setView(CONFIG.center, 17);
   if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！光的種子 ${S.seeds}`);
   requestAnimationFrame(loop);
 }
