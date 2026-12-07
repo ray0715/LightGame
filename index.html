@@ -88,10 +88,27 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 @keyframes hop{50%{transform:translateX(-50%) translateY(-5px)}}
 .st-ic.next{animation-name:hop2}@keyframes hop2{50%{transform:translateY(-5px)}}
 /* 光的種子 */
-.seed{width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
-.seed svg{width:34px;height:34px;animation:sway 2.2s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 0 6px rgba(255,214,90,.95))}
-.seed.far svg{opacity:.55;filter:none}
-.seed.gold svg{width:40px;height:40px;filter:drop-shadow(0 0 10px rgba(255,170,40,1))}
+.seed{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;position:relative}
+.seed svg{width:34px;height:34px;animation:sway 2.2s ease-in-out infinite;transform-origin:50% 90%;position:relative}
+.seed.gold svg{width:38px;height:38px}
+/* 太遠：灰灰的、睡著 */
+.seed.far svg{opacity:.45;filter:grayscale(.85);animation:none;transform:scale(.8)}
+/* 可以採：發光＋光圈一直擴散 */
+.seed:not(.far) svg{filter:drop-shadow(0 0 8px #FFE066) drop-shadow(0 0 16px rgba(255,200,40,.9));animation:sway 1s ease-in-out infinite}
+.seed:not(.far)::before,.seed:not(.far)::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,140,.85) 0,rgba(255,214,90,.35) 45%,transparent 70%);animation:halo 1.4s ease-out infinite}
+.seed:not(.far)::after{animation-delay:.7s}
+.seed.gold:not(.far)::before,.seed.gold:not(.far)::after{background:radial-gradient(circle,rgba(255,190,60,.95) 0,rgba(255,150,0,.4) 45%,transparent 70%)}
+@keyframes halo{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.9);opacity:0}}
+/* 採到：飛到中間跳舞 */
+.dance{position:fixed;z-index:3000;left:0;top:0;width:40px;height:40px;pointer-events:none;transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .5s}
+.dance .jig{width:40px;height:40px}.dance svg{width:40px;height:40px;filter:drop-shadow(0 0 10px #FFE066)}
+.dance.on .jig{animation:jig .5s ease-in-out 2}
+@keyframes jig{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-14deg)}50%{transform:translateY(0) rotate(0) scaleX(1.1)}75%{transform:translateY(-10px) rotate(14deg)}}
+.dance .say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%) scale(.4);margin-bottom:6px;background:#fff;color:var(--navy);border:2px solid #FFD54F;border-radius:14px;padding:3px 8px;font-size:7px;white-space:nowrap;opacity:0;transition:.25s;font-family:Huninn,"Noto Sans TC",sans-serif}
+.dance .say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:#FFD54F}
+.dance.on .say{opacity:1;transform:translateX(-50%) scale(1)}
+.dance .plus{position:absolute;left:100%;top:-4px;font-size:9px;font-weight:700;color:#E08A1E;opacity:0;transition:.3s .2s;font-family:Huninn,sans-serif}
+.dance.on .plus{opacity:1}
 @keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-2px)}}
 .tt-head{background:linear-gradient(135deg,#6EB6FF,#8FD3C1);color:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 4px 0 rgba(45,58,107,.12)}
 .tt-head b{font-size:20px}.tt-head small{display:block;opacity:.9}
@@ -173,7 +190,7 @@ const CONFIG = {
   arriveRadius: 40,
   walkSpeedDemo: 9,
   // 光的種子：地圖切成格子，每格可能長出一顆；同一格每 regrowMin 分鐘重新長出
-  seeds: { cell: 25, chance: 0.55, showRadius: 90, pickRadius: 20, goldEvery: 9, regrowMin: 15, stationBonus: 10 },
+  seeds: { cell: 25, chance: 0.55, showRadius: 90, pickRadius: 30, goldEvery: 9, regrowMin: 15, stationBonus: 10 },
   test: { on: !/mode=jiaoxi/.test(location.search), spacing: 400, count: 5 }, // 測試版：大關卡從近到遠，每 400 公尺一關，最遠 2 公里
 };
 const COLORS = ['#FF7A7A','#FF9F43','#F7C948','#7ED957','#3CC6A8','#4AB3F4','#5B8DEF','#9B7CF2','#E57ADB','#FF6F91','#C98B5C','#8BC34A','#00BCD4','#3F51B5','#E91E63','#FF5722','#795548','#607D8B','#26A69A','#AB47BC'];
@@ -284,14 +301,27 @@ function seedsAround() {
 function pick(id, m, gold) {
   if (me.pos.distanceTo(m.getLatLng()) > CONFIG.seeds.pickRadius) return toast(tx('far'));
   const n = gold ? 5 : 1; S.picked.add(id); addSeeds(n, m.getElement()); map.removeLayer(m); seedMarks.delete(id);
-  toast(gold ? tx('gold') + ' +5' : tx('got') + ' +1');
 }
+const CHEER = {
+  zh: ['3490 歡迎你！', '歡迎來到蘭陽！', '謝謝你找到我～', '一起看見每道光！', '扶青第 37 站，出發！', '你就是那道光 ✨', '礁溪歡迎你！'],
+  ja: ['3490へようこそ！', '蘭陽へようこそ！', '見つけてくれてありがとう！', 'すべての光を見つけよう！', '第37駅、出発進行！', 'あなたこそ光 ✨', '礁渓へようこそ！'],
+};
 function addSeeds(n, fromEl) {
   S.seeds += n; save();
-  const hud = $('hud'), a = fromEl?.getBoundingClientRect(), b = hud.getBoundingClientRect();
-  if (a) { const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = SEED_SVG(n > 1); f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; document.body.appendChild(f);
-    requestAnimationFrame(() => { f.style.transform = `translate(${b.left + 10 - a.left}px,${b.top + 8 - a.top}px) scale(.6)`; f.style.opacity = '.3'; });
-    setTimeout(() => { f.remove(); bumpHud(); }, 720); } else bumpHud();
+  const a = fromEl?.getBoundingClientRect();
+  if (!a) return bumpHud();
+  const ja = S.profile?.lang === 'ja', list = CHEER[ja ? 'ja' : 'zh'];
+  const msg = n >= 10 ? (ja ? '到着おめでとう！3490へようこそ！' : '到站成功！3490 歡迎你！') : n >= 5 ? (ja ? '金色の光！3490へようこそ！' : '好亮！3490 歡迎你！') : list[Math.floor(Math.random() * list.length)];
+  const f = document.createElement('div'); f.className = 'dance';
+  f.innerHTML = `<div class="jig">${SEED_SVG(n > 1)}</div><div class="say">${esc(msg)}</div><div class="plus">+${n}</div>`;
+  const x0 = a.left + a.width / 2 - 20, y0 = a.top + a.height / 2 - 20;
+  f.style.transform = `translate(${x0}px,${y0}px) scale(1)`; document.body.appendChild(f);
+  const cx = innerWidth / 2 - 20, cy = innerHeight * 0.42 - 20;
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${cx}px,${cy}px) scale(3)`; }));
+  setTimeout(() => f.classList.add('on'), 550);
+  setTimeout(() => { const b = $('hud').getBoundingClientRect(); f.classList.remove('on'); f.style.transition = 'transform .6s cubic-bezier(.5,-0.3,.7,1),opacity .6s';
+    f.style.transform = `translate(${b.left + 8}px,${b.top + 6}px) scale(.7)`; f.style.opacity = '.4'; }, 1750);
+  setTimeout(() => { f.remove(); bumpHud(); }, 2350);
 }
 function bumpHud() { $('seedN').textContent = S.seeds; const h = $('hud'); h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); }
 
