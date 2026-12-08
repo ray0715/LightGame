@@ -199,12 +199,27 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
 .ammo{position:absolute;left:0;top:0;width:44px;height:44px;z-index:5;touch-action:none;cursor:grab}.ammo svg{width:44px;height:44px;filter:drop-shadow(0 0 8px #FFE066);animation:sway 1s ease-in-out infinite}
 .ammo::before{content:"";position:absolute;inset:-22px}
 .dmg.miss-t{color:#fff;text-shadow:0 2px 0 #4B3F78}
+/* 排行榜 */
+.rk-h{margin:18px 0 8px;font-size:18px;font-family:Huninn,sans-serif}
+.rk-bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.rk-bar.me{font-weight:700}
+.rk-g{width:30px;height:24px;border-radius:8px;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.rk-track{flex:1;height:14px;background:#EEF2F8;border-radius:999px;overflow:hidden}.rk-track i{display:block;height:100%;border-radius:999px}
+.rk-bar b{width:44px;text-align:right}
+.rk-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;font-size:15px}.rk-row:nth-child(even){background:#F7F9FC}
+.rk-row.me{background:#FFF1D6;border:2px solid #FFD08A}
+.rk-no{width:28px;text-align:center;font-weight:700}.rk-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-name small{margin-left:6px;color:#8a94a8}
+.rk-row b{color:#E08A1E}
+/* 標題列：三個分頁也擠得下 */
+header b{white-space:nowrap;font-size:17px}
+nav button{white-space:nowrap;padding:0 10px}
+.me-chip span{max-width:4.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){header{gap:6px;padding-left:10px;padding-right:10px}header b{font-size:15px}nav button{padding:0 8px;font-size:13px}.me-chip{padding:3px}.me-chip span{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
-<header><b id="ttl">光的種子</b><nav><button class="on" data-v="map" id="navMap">地圖</button><button data-v="tt">時刻表</button></nav><button class="lang-btn" id="langBtn" aria-label="切換語言／言語切替">中</button><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
+<header><b id="ttl">光的種子</b><nav><button class="on" data-v="map" id="navMap">地圖</button><button data-v="tt" id="navTt">時刻</button><button data-v="rk" id="navRk">排行</button></nav><button class="lang-btn" id="langBtn" aria-label="切換語言／言語切替">中</button><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
 <main>
  <div id="map"></div>
  <div class="clouds"></div><div class="frame"></div>
@@ -215,6 +230,10 @@ input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
   <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#FFF3C4"/><path d="M22 34 C13 34 11 25 16 19 C19 15 22 12 22 12 C22 12 25 15 28 19 C33 25 31 34 22 34 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="2"/><path d="M22 12 C22 8 25 5 29 5 C29 9 26 12 22 12 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="18.5" cy="25" r="1.6" fill="#7A4B2A"/><circle cx="25.5" cy="25" r="1.6" fill="#7A4B2A"/><path d="M19.5 29 q2.5 2 5 0" stroke="#7A4B2A" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
   <div><b id="seedN">0</b><small id="seedLbl">光的種子</small></div>
  </div>
+ <section class="view" id="rk">
+  <div class="tt-head"><b id="rkTitle">排行榜</b><small id="rkSub">每分鐘更新</small></div>
+  <div id="rkOut"></div>
+ </section>
  <section class="view" id="tt">
   <div class="tt-head"><b>列車時刻查詢</b><small>時刻表検索</small></div>
   <label for="trainNo">車次／列車番号</label>
@@ -262,6 +281,8 @@ const CONFIG = {
     { id: 4, name: '溫泉街', ja: '温泉街', at: [24.8283, 121.7700] },
     { id: 5, name: '協天廟', ja: '協天廟', at: [24.8335, 121.7716] },
   ],
+  // 後台：貼上 Google Apps Script 部署後的網址（…/exec）。留空就不上傳、排行榜不顯示
+  backend: '',
   arriveRadius: 40,
   walkSpeedDemo: 9,
   // 光的種子：地圖切成格子，每格可能長出一顆；同一格每 regrowMin 分鐘重新長出
@@ -280,17 +301,18 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 
 // ===== 存在這支手機 =====
 const KEY = 'lanyang3490-seeds-' + (CONFIG.test.on ? 'test' : 'jiaoxi');
-const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, quiz: new Set(), qUsed: [], beaten: new Set(), monster: null };
+const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, quiz: new Set(), qUsed: [], beaten: new Set(), monster: null, kills: 0 };
 const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+  S.dirty = true;
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
     stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
 }
 const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
 if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
-  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x));
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
   if (CONFIG.test.on && SAVED.v !== 3) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
@@ -531,7 +553,7 @@ function monstersAround() {
     const at = L.latLng((y + 0.2 + 0.6 * hash(x, y, 31)) * C * mLat, (x + 0.2 + 0.6 * hash(y, x, 37)) * C * mLat);
     if (p.distanceTo(at) > MON.showRadius + 10) continue;
     if (CONFIG.stations.some(s => at.distanceTo(s.at) < 30) || at.distanceTo(CONFIG.hotel.at) < 25) continue;
-    want.set(id, { id, at, type: MONSTERS[Math.floor(hash(x, y, 55) * MONSTERS.length)].id, mode: ['tap', 'rps', 'beat', 'slash', 'sling'][Math.floor(hash(y, x, 66) * 5)] });
+    want.set(id, { id, at, type: MONSTERS[Math.floor(hash(x, y, 55) * MONSTERS.length)].id });
   }
   monMarks.forEach((m, id) => { if (!want.has(id)) { map.removeLayer(m); monMarks.delete(id); } });
   let near = null, nd = Infinity;
@@ -566,9 +588,16 @@ const MODES = {
   sling: { zh: '彈弓光種', ja: 'パチンコ光の種', howZh: '把光的種子往後拉、放開發射，射中左右移動的怪物 3 次就贏！共 7 發。', howJa: '光の種を後ろに引いて放し、動くモンスターに3回当てれば勝ち！全7発。' },
   beat: { zh: '節奏光圈', ja: 'リズム光輪', howZh: '光圈縮到剛好跟圓圈重疊時點下去，越準傷害越高！', howJa: '光の輪が円にぴったり重なった瞬間にタップ！' },
 };
+// 對決方式用「抽籤袋」輪流：4 種抽完才重新洗牌，連續遇到的怪物一定不同玩法（光之連擊已拿掉）
+const MODE_BAG = ['rps', 'beat', 'slash', 'sling'];
+function nextMode() {
+  if (!S.modeBag || !S.modeBag.length) { S.modeBag = MODE_BAG.slice().sort(() => Math.random() - .5); if (S.modeBag[0] === S.lastMode) S.modeBag.push(S.modeBag.shift()); }
+  return S.lastMode = S.modeBag.shift();
+}
 function meetMonster(v) {
   if (fighting || !v) return;
-  S.monster = v;
+  if (S.monster?.id !== v.id || !S.monster.mode) v = Object.assign({}, v, { mode: nextMode() }); else v = S.monster;
+  S.monster = v; save();
   const M = monInfo(S.monster.type), ja = S.profile.lang === 'ja';
   const Md = MODES[S.monster.mode];
   sheet(`<div class="meet"><div class="meet-mon">${M.svg}</div><h3>${ja ? `${M.ja}があらわれた！` : `遇到${M.zh}了！`}</h3>
@@ -606,6 +635,7 @@ function endBattle(win) {
   $('btMon').classList.add(win ? 'beaten' : 'flee');
   bottom.innerHTML = `<div class="bt-res"><b>${win ? (ja ? 'やった！勝利！' : '打倒了！') : (ja ? '逃げられた…' : '被它逃走了…')}</b><br>${win ? (ja ? `${M.ja}から光が戻ってきた！` : `${M.zh}身上的光回來了！`) : (ja ? 'でも少し光を落としていった。' : '不過它掉了一點光。')}</div><button class="btn big" id="btOk">${ja ? '光を受け取る' : '收下光的種子'}</button>`;
   $('btOk').onclick = () => {
+    if (win) S.kills++;
     const n = win ? MON.win : MON.lose, msg = win ? (ja ? `${M.ja}を倒した！3490へようこそ！` : `打倒${M.zh}！3490 歡迎你！`) : null;
     $('battle').classList.remove('on'); fighting = false; S.beaten.add(S.monster.id); S.monster = null; save(); checkMonster();
     addSeeds(n, $('hud'), msg, true);
@@ -835,7 +865,7 @@ map.on('click', e => {
 });
 function applyLang() {
   const ja = S.profile.lang === 'ja';
-  $('ttl').textContent = ja ? '光の種' : '光的種子'; $('navMap').textContent = ja ? 'マップ' : '地圖';
+  $('ttl').textContent = ja ? '光の種' : '光的種子'; $('navMap').textContent = ja ? 'マップ' : '地圖'; $('navTt').textContent = ja ? '時刻' : '時刻'; $('navRk').textContent = ja ? 'ランク' : '排行';
   $('langBtn').textContent = ja ? '日' : '中'; document.documentElement.lang = ja ? 'ja' : 'zh-Hant';
   setModeText(); drawStations(); poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
 }
@@ -860,7 +890,9 @@ function closeSheet() { $('sheet').classList.remove('on'); }
 $('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  $('tt').classList.toggle('on', b.dataset.v === 'tt'); document.querySelector('main').classList.toggle('tt', b.dataset.v === 'tt');
+  $('tt').classList.toggle('on', b.dataset.v === 'tt'); $('rk').classList.toggle('on', b.dataset.v === 'rk');
+  document.querySelector('main').classList.toggle('tt', b.dataset.v !== 'map');
+  if (b.dataset.v === 'rk') loadBoard();
   if (b.dataset.v === 'map') setTimeout(() => map.invalidateSize(), 50);
 });
 $('meChip').onclick = () => {
@@ -912,6 +944,50 @@ function start() {
     if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！${tx('seeds')} ${S.seeds}`);
   });
 }
+// ===== 後台同步：每分鐘把成績傳到 Google 試算表 =====
+const MODE_NAME = CONFIG.test.on ? 'test' : 'jiaoxi';
+function uid() { if (!S.profile.uid) { S.profile.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } return S.profile.uid; }
+function sync(force) {
+  if (!CONFIG.backend || !S.profile) return;
+  if (!force && !S.dirty) return;
+  const body = JSON.stringify({ id: uid() + '-' + MODE_NAME, name: S.profile.name, group: S.profile.group, seeds: S.seeds, kills: S.kills, mode: MODE_NAME });
+  try { navigator.sendBeacon(CONFIG.backend, new Blob([body], { type: 'text/plain' })); S.dirty = false; } catch (_) {}
+}
+setInterval(() => sync(false), 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sync(true); });
+
+// ===== 排行榜 =====
+let board = null;
+async function loadBoard() {
+  const ja = S.profile.lang === 'ja', out = $('rkOut');
+  $('rkTitle').textContent = ja ? 'ランキング' : '排行榜';
+  if (!CONFIG.backend) { out.innerHTML = `<div class="res">${ja ? 'ランキングはまだ設定されていません。' : '排行榜還沒設定後台網址。'}</div>`; return; }
+  sync(true);
+  if (!board) out.innerHTML = `<div class="res">${ja ? '読み込み中…' : '載入中…'}</div>`;
+  try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); } catch (_) { if (!board) { out.innerHTML = `<div class="res">${ja ? '読み込めませんでした。後でもう一度。' : '載入失敗，稍後再試。'}</div>`; return; } }
+  drawBoard();
+}
+function drawBoard() {
+  const ja = S.profile.lang === 'ja', myId = uid() + '-' + MODE_NAME, ps = board.players || [];
+  // 自己的最新數字以手機為準
+  const me2 = ps.find(p => p.id === myId); if (me2) { me2.seeds = S.seeds; me2.kills = S.kills; } else ps.push({ id: myId, name: S.profile.name, group: S.profile.group, seeds: S.seeds, kills: S.kills });
+  const gs = {}; ps.forEach(p => { const g = gs[p.group] || (gs[p.group] = { group: p.group, seeds: 0, people: 0 }); g.seeds += +p.seeds || 0; g.people++; });
+  const groups = Object.values(gs).sort((a, b) => b.seeds - a.seeds), gmax = Math.max(1, ...groups.map(g => g.seeds));
+  const top = (key) => { const list = ps.slice().sort((a, b) => (b[key] || 0) - (a[key] || 0)), rank = list.findIndex(p => p.id === myId) + 1;
+    return list.slice(0, 10).map((p, i) => `<div class="rk-row${p.id === myId ? ' me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="rk-name">${esc(p.name)}<small>${String(p.group).padStart(2, '0')}</small></span><b>${p[key] || 0}</b></div>`).join('')
+      + (rank > 10 ? `<div class="rk-row me"><span class="rk-no">${rank}</span><span class="rk-name">${esc(S.profile.name)}<small>${String(S.profile.group).padStart(2, '0')}</small></span><b>${key === 'seeds' ? S.seeds : S.kills}</b></div>` : ''); };
+  const t = new Date(board.at || Date.now());
+  $('rkSub').textContent = (ja ? '更新 ' : '更新於 ') + t.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + (ja ? '・毎分更新' : '・每分鐘更新');
+  $('rkOut').innerHTML = `
+   <h3 class="rk-h">🚃 ${ja ? '車両別 光の種' : '各組種子數'}</h3>
+   ${groups.map((g, i) => `<div class="rk-bar${g.group === S.profile.group ? ' me' : ''}"><span class="rk-g" style="background:${COLORS[(g.group - 1) % COLORS.length]}">${String(g.group).padStart(2, '0')}</span><div class="rk-track"><i style="width:${g.seeds / gmax * 100}%;background:${COLORS[(g.group - 1) % COLORS.length]}"></i></div><b>${g.seeds}</b>${i === 0 ? '👑' : ''}</div>`).join('')}
+   <h3 class="rk-h">✨ ${ja ? '個人 光の種' : '個人種子數'}</h3>${top('seeds')}
+   <h3 class="rk-h">⚔️ ${ja ? 'モンスター討伐数' : '怪物砍殺數'}</h3>${top('kills')}
+   <button class="btn alt big" id="rkRe" style="margin-top:14px">🔄 ${ja ? '更新' : '重新整理'}</button>`;
+  $('rkRe').onclick = loadBoard;
+}
+setInterval(() => { if ($('rk').classList.contains('on')) loadBoard(); }, 30000);
+
 // ===== 玩法說明（每次登入都會出現，可跳過） =====
 function showGuide(done) {
   const ja = S.profile.lang === 'ja', g = String(S.profile.group).padStart(2, '0'), car = carSVG(COLORS[(S.profile.group - 1) % COLORS.length]);
