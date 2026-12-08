@@ -214,6 +214,25 @@ header b{white-space:nowrap;font-size:17px}
 nav button{white-space:nowrap;padding:0 10px}
 .me-chip span{max-width:4.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:420px){header{gap:6px;padding-left:10px;padding-right:10px}header b{font-size:15px}nav button{padding:0 8px;font-size:13px}.me-chip{padding:3px}.me-chip span{display:none}}
+/* 取座標工具 */
+.pin-ic{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#E2574C;color:#fff;display:grid;place-items:center;font-weight:700;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.pin-box{position:absolute;right:10px;top:56px;z-index:900;width:230px;max-height:55%;overflow:auto;background:#fff;border-radius:16px;padding:10px;box-shadow:0 4px 0 rgba(45,58,107,.18);display:flex;flex-direction:column;gap:6px;font-size:13px}
+.pin-box small{color:#8a94a8}.pin-box .btn{font-size:14px;min-height:40px;padding:6px 10px}
+.pin-row{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #E2ECF8;padding:3px 0}.pin-row code{font-size:12px}
+/* 燈號 */
+.light{display:block;font-size:11px;margin-top:2px;font-weight:700}
+.light.free{color:#2E9E5B}.light.one{color:#C98A00}.light.full{color:#D23B30}.light.locked{color:#8a94a8}
+.st-ic.locked{opacity:.55;filter:grayscale(.8);border-color:#C9D2DE}
+.zone-h{margin:14px 0 2px;font-weight:700;color:var(--navy)}
+/* 關主頁面 */
+.staff{position:fixed;inset:0;z-index:5000;background:var(--paper);padding:24px 20px;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:center;max-width:560px;margin:0 auto}
+.staff h2{margin:8px 0 0;font-family:Huninn,sans-serif}.st-pick{text-align:left}
+.st-name{font-size:16px;margin:0}.st-name b{font-size:26px;font-family:Huninn,sans-serif}
+.lamp{width:190px;height:190px;border-radius:50%;margin:10px auto;display:grid;place-items:center;align-content:center;font:700 72px Huninn,sans-serif;color:#fff;transition:.3s}
+.lamp small{font-size:18px;display:block}
+.lamp.free{background:#3CB371;box-shadow:0 0 40px #3CB371}.lamp.one{background:#F2B21C;box-shadow:0 0 40px #F2B21C}.lamp.full{background:#E2574C;box-shadow:0 0 50px #E2574C}
+.lamp-t{font-size:18px;font-weight:700;margin:0}
+.st-btns{display:flex;flex-direction:column;gap:10px}.st-btns .btn{min-height:64px;font-size:22px}.st-btns .btn:disabled{opacity:.4}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -241,7 +260,7 @@ nav button{white-space:nowrap;padding:0 10px}
   <button class="btn big" id="ttGo">查詢／検索</button>
   <div id="ttOut"></div>
   <button class="btn alt big" id="resetBtn" style="margin-top:18px">重新開始（清除這支手機的資料）</button>
-  <p class="note">所有資料（登入資訊、光的種子、到站紀錄）都存在這支手機，關掉瀏覽器再打開還在。請固定用同一個瀏覽器（Safari 或 Chrome），換瀏覽器或用無痕模式會看不到。<br>逐站解鎖：在下一站打卡後，才會顯示再下一站。</p>
+  <p class="note">所有資料（登入資訊、光的種子、到站紀錄）都存在這支手機，關掉瀏覽器再打開還在。請固定用同一個瀏覽器（Safari 或 Chrome），換瀏覽器或用無痕模式會看不到。<br>上半場：第 1～10 組玩 A 區（第 1～3 關），第 11～20 組玩 B 區（第 4～6 關）；下半場交換。每關同時最多 2 隊，站牌上的燈號由關主更新。</p>
  </section>
  <div class="toast" id="toast"></div>
  <div class="battle" id="battle"></div>
@@ -272,29 +291,34 @@ nav button{white-space:nowrap;padding:0 10px}
 {
 // ===== 設定區 =====
 const CONFIG = {
-  center: [24.8262, 121.7728],
-  hotel: { name: '中天（剪票口）', ja: 'ホテル（改札）', at: [24.8262, 121.7728] },
+  center: [24.82995, 121.77564],
+  hotel: { name: '中天（剪票口）', ja: 'ホテル（改札）', at: [24.82995, 121.77564] },
   stations: [
-    { id: 1, name: '礁溪火車站', ja: '礁渓駅', at: [24.8271, 121.7750] },
-    { id: 2, name: '湯圍溝溫泉公園', ja: '湯圍溝温泉公園', at: [24.8288, 121.7722] },
-    { id: 3, name: '礁溪溫泉公園', ja: '礁渓温泉公園', at: [24.8276, 121.7628] },
-    { id: 4, name: '溫泉街', ja: '温泉街', at: [24.8283, 121.7700] },
-    { id: 5, name: '協天廟', ja: '協天廟', at: [24.8335, 121.7716] },
+    // A 區（第 1～3 關）、B 區（第 4～6 關）；at: null 代表地點待定，地圖上先不顯示
+    { id: 1, zone: 'A', name: '礁溪溫泉廣場', ja: '礁渓温泉広場', at: [24.82905, 121.77523] },
+    { id: 2, zone: 'A', name: '礁溪火車站', ja: '礁渓駅', at: [24.82775, 121.77472] },
+    { id: 3, zone: 'A', name: '湯圍溝溫泉公園', ja: '湯圍溝温泉公園', at: [24.82893, 121.77082] },
+    { id: 4, zone: 'B', name: '礁溪地景廣場', ja: '礁渓地景広場', at: [24.82906, 121.77648] },
+    { id: 5, zone: 'B', name: '礁溪溫泉公園', ja: '礁渓温泉公園', at: [24.83307, 121.77741] },
+    { id: 6, zone: 'B', name: '第六關（暫定）', ja: '第6関門（未定）', at: null },
   ],
   // 後台：貼上 Google Apps Script 部署後的網址（…/exec）。留空就不上傳、排行榜不顯示
   backend: '',
+  // 上下半場：第 1～10 組上半場玩 A 區、下半場玩 B 區；第 11～20 組相反
+  half2At: '2027-05-01T15:15:00+08:00',
+  stationCap: 2,      // 每關同時最多幾隊（關主在後台按）
+  staffPin: '3490',   // 關主頁面密碼（Code.gs 的 STAFF_PIN 要一樣）
   arriveRadius: 40,
   walkSpeedDemo: 9,
   // 光的種子：地圖切成格子，每格可能長出一顆；同一格每 regrowMin 分鐘重新長出
   seeds: { cell: 25, chance: 0.55, showRadius: 90, pickRadius: 30, goldEvery: 9, regrowMin: 15, stationBonus: 10 },
-  test: { on: !/mode=jiaoxi/.test(location.search), spacing: 400, count: 5 }, // 測試版：大關卡從近到遠，每 400 公尺一關，最遠 2 公里
+  test: { on: !/mode=jiaoxi/.test(location.search), spacing: 300, count: 6 }, // 測試版：大關卡從近到遠，每 300 公尺一關（1～3 關 A 區、4～6 關 B 區）
 };
 const COLORS = ['#FF7A7A','#FF9F43','#F7C948','#7ED957','#3CC6A8','#4AB3F4','#5B8DEF','#9B7CF2','#E57ADB','#FF6F91','#C98B5C','#8BC34A','#00BCD4','#3F51B5','#E91E63','#FF5722','#795548','#607D8B','#26A69A','#AB47BC'];
 const T = {
   zh: { demo:'示範模式：點地圖讓車廂走過去', gpsMode:'GPS 模式：跟著你走', gps:'📍 改用 GPS', back:'🧪 回示範模式', pin:'📌 座標', toJx:'🏯 切到礁溪正式版', toTest:'🧪 切到附近測試版', seeds:'光的種子', arrive:'🚉 到站了！打卡', name:'暱稱', group:'組別（車廂）', go:'出發！', note:'資料只存在這支手機，不會上傳。', needName:'請輸入暱稱', far:'再走近一點才採得到', got:'採到光的種子', gold:'金色光的種子！', welcome:'歡迎回來' },
   ja: { demo:'デモ：地図をタップして移動', gpsMode:'GPS モード', gps:'📍 GPS を使う', back:'🧪 デモに戻る', pin:'📌 座標', toJx:'🏯 礁渓本番へ', toTest:'🧪 近くでテスト', seeds:'光の種', arrive:'🚉 到着！チェックイン', name:'ニックネーム', group:'グループ（車両）', go:'出発！', note:'データはこの端末にだけ保存されます。', needName:'ニックネームを入力してください', far:'もう少し近づいてください', got:'光の種をゲット', gold:'金色の光の種！', welcome:'おかえりなさい' },
 };
-const routeOf = g => { if (CONFIG.test.on) return CONFIG.stations.map(s => s.id); const n = CONFIG.stations.length, s = (g - 1) % n; return CONFIG.stations.map((_, i) => CONFIG.stations[(s + i) % n].id); };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
@@ -313,7 +337,7 @@ if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
   (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
-  if (CONFIG.test.on && SAVED.v !== 3) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
+  if (CONFIG.test.on && (SAVED.v !== 3 || (SAVED.stations && SAVED.stations.length !== CONFIG.test.count))) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
 if (!S.profile) { try { const o = JSON.parse(localStorage.getItem('lanyang3490-seeds-' + (CONFIG.test.on ? 'jiaoxi' : 'test')) || 'null'); if (o?.profile) S.profile = o.profile; } catch (_) {} }
@@ -359,16 +383,34 @@ function step(w, dt) {
   if (Math.abs(dLng) > 1e-7) el.classList.toggle('left', dLng < 0);
 }
 
+// ===== 上下半場與關卡狀態 =====
+const placed = () => CONFIG.stations.filter(s => s.at);
+function half() { const q = location.search.match(/half=(1|2)/); if (q) return +q[1]; return Date.now() < Date.parse(CONFIG.half2At) ? 1 : 2; }
+function myZone(g = S.profile?.group || 1) { const first = g <= 10 ? 'A' : 'B'; return half() === 1 ? first : (first === 'A' ? 'B' : 'A'); }
+const isOpen = s => s.zone === myZone();
+S.status = {}; // 關主回報的隊伍數 { 站號: 數量 }
+const stCount = s => S.status[s.id] ?? null;
+const isFull = s => (stCount(s) ?? 0) >= CONFIG.stationCap;
+function stState(s, ja = S.profile?.lang === 'ja') {
+  if (!s.at) return { k: 'tbd', t: ja ? '場所未定' : '地點待定' };
+  if (S.done.has(s.id)) return { k: 'done', t: ja ? '完了' : '已完成' };
+  if (!isOpen(s)) return { k: 'locked', t: half() === 1 ? (ja ? '後半に開放' : '下半場開放') : (ja ? '前半のみ' : '上半場已結束') };
+  const c = stCount(s); if (c == null) return { k: 'open', t: ja ? '開放中' : '開放中' };
+  if (c >= CONFIG.stationCap) return { k: 'full', t: ja ? '満員' : '已滿' };
+  return { k: c ? 'one' : 'free', t: c ? (ja ? `あと${CONFIG.stationCap - c}組` : `剩 ${CONFIG.stationCap - c} 隊`) : (ja ? '空いてる' : '有空位') };
+}
+const LIGHT = { free: '🟢', one: '🟡', full: '🔴', locked: '🔒', done: '✅', open: '⭕', tbd: '❔' };
+
 // ===== 站牌 =====
 const stMarks = {}; let stLayers = [];
 function stIcon(s) {
-  const nextId = routeOf(S.profile?.group || 1).find(id => !S.done.has(id));
-  const cls = S.done.has(s.id) ? 'done' : s.id === nextId ? 'next' : '';
-  return L.divIcon({ className: '', html: `<div class="sign"><div class="st-ic ${cls}"><span class="no">${S.done.has(s.id) ? '✓' : s.id}</span>${esc(S.profile?.lang === 'ja' ? s.ja : s.name)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+  const st = stState(s), nx = nextStation(), cls = st.k === 'done' ? 'done' : st.k === 'locked' ? 'locked' : nx && nx.id === s.id ? 'next' : '';
+  const light = ['free', 'one', 'full', 'locked'].includes(st.k) ? `<span class="light ${st.k}">${LIGHT[st.k]} ${st.t}</span>` : '';
+  return L.divIcon({ className: '', html: `<div class="sign"><div class="st-ic ${cls}"><span class="no">${S.done.has(s.id) ? '✓' : s.id}</span>${esc(S.profile?.lang === 'ja' ? s.ja : s.name)}${light}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
 function drawStations() {
   stLayers.forEach(l => map.removeLayer(l)); stLayers = [];
-  CONFIG.stations.forEach(s => { stMarks[s.id] = L.marker(s.at, { icon: stIcon(s), zIndexOffset: 500 }).addTo(map);
+  placed().forEach(s => { stMarks[s.id] = L.marker(s.at, { icon: stIcon(s), zIndexOffset: 500 }).addTo(map);
     stLayers.push(stMarks[s.id], L.circle(s.at, { radius: CONFIG.arriveRadius, color: '#FF8A65', weight: 2, dashArray: '4 6', fillColor: '#FFE3D6', fillOpacity: .25, interactive: false }).addTo(map)); });
   stLayers.push(L.marker(CONFIG.hotel.at, { icon: L.divIcon({ className: '', html: '<div class="sign"><div class="st-ic home"><span class="no">🎫</span>' + esc(S.profile?.lang === 'ja' ? CONFIG.hotel.ja : CONFIG.hotel.name) + '</div><div class="post"></div><div class="foot"></div></div>', iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(map));
 }
@@ -476,7 +518,7 @@ function makePois(center) {
     if (hash(x, y, 4242) > POI.chance) continue;
     const at = L.latLng((y + 0.2 + 0.6 * hash(x, y, 51)) * POI.cell * mLat, (x + 0.2 + 0.6 * hash(y, x, 77)) * POI.cell * mLat);
     if (center.distanceTo(at) > R) continue;
-    if (CONFIG.stations.some(s => at.distanceTo(s.at) < 80) || at.distanceTo(CONFIG.hotel.at) < 60) continue; // 不跟大關卡、起點擠在一起
+    if (placed().some(s => at.distanceTo(s.at) < 80) || at.distanceTo(CONFIG.hotel.at) < 60) continue; // 不跟大關卡、起點擠在一起
     const nm = POI_NAMES[Math.floor(hash(x, y, 99) * POI_NAMES.length)], no = 1 + Math.floor(hash(y, x, 13) * 99);
     list.push({ id: `q${x}_${y}`, name: `${nm[0]}小站 ${no}`, ja: `${nm[1]}駅 ${no}`, at: [at.lat, at.lng] });
   }
@@ -552,7 +594,7 @@ function monstersAround() {
     const id = `m${x}_${y}_${bucket}`; if (S.beaten.has(id)) continue;
     const at = L.latLng((y + 0.2 + 0.6 * hash(x, y, 31)) * C * mLat, (x + 0.2 + 0.6 * hash(y, x, 37)) * C * mLat);
     if (p.distanceTo(at) > MON.showRadius + 10) continue;
-    if (CONFIG.stations.some(s => at.distanceTo(s.at) < 30) || at.distanceTo(CONFIG.hotel.at) < 25) continue;
+    if (placed().some(s => at.distanceTo(s.at) < 30) || at.distanceTo(CONFIG.hotel.at) < 25) continue;
     want.set(id, { id, at, type: MONSTERS[Math.floor(hash(x, y, 55) * MONSTERS.length)].id });
   }
   monMarks.forEach((m, id) => { if (!want.has(id)) { map.removeLayer(m); monMarks.delete(id); } });
@@ -806,14 +848,21 @@ function battleSling() {
 }
 
 // ===== 到站 =====
-function nextStation() { const id = routeOf(S.profile.group).find(i => !S.done.has(i)); return CONFIG.stations.find(s => s.id === id); }
+// 建議下一站：本半場開放、還沒完成、沒有客滿的關卡中最近的一個
+function nextStation() {
+  if (!me) return null;
+  const cand = placed().filter(s => isOpen(s) && !S.done.has(s.id)), byD = (a, b) => me.pos.distanceTo(a.at) - me.pos.distanceTo(b.at);
+  return cand.filter(s => !isFull(s)).sort(byD)[0] || cand.sort(byD)[0] || null;
+}
+// 園遊會式：走到任何一個還沒完成的大關卡都能打卡
+function stationHere() { return placed().find(s => isOpen(s) && !S.done.has(s.id) && me.pos.distanceTo(s.at) <= CONFIG.arriveRadius); }
 $('arriveBtn').onclick = () => {
-  const s = nextStation(); if (!s || me.pos.distanceTo(s.at) > CONFIG.arriveRadius) return;
+  const s = stationHere(); if (!s) return;
   S.done.add(s.id); refreshSt(); addSeeds(CONFIG.seeds.stationBonus, $('arriveBtn')); save();
   sheet(`<h3>🚉 ${esc(s.name)}</h3><p>${esc(s.ja)}に到着！</p><p>光的種子 +${CONFIG.seeds.stationBonus}</p><p>到「列車時刻」查下一站。</p><button class="btn big" id="okB">好／OK</button>`);
   $('okB').onclick = closeSheet;
 };
-function checkArrive() { const s = nextStation(), on = !!s && me.pos.distanceTo(s.at) <= CONFIG.arriveRadius; $('arriveBtn').classList.toggle('on', on); }
+function checkArrive() { const on = !!stationHere(); $('arriveBtn').classList.toggle('on', on); }
 
 // ===== 測試模式：在你附近產生打卡點 =====
 function buildTest(center) {
@@ -822,14 +871,14 @@ function buildTest(center) {
   CONFIG.center = [center.lat, center.lng];
   CONFIG.hotel = { name: '起點（剪票口）', ja: 'スタート', at: [center.lat, center.lng] };
   CONFIG.stations = Array.from({ length: n }, (_, i) => { const d = t.spacing * (i + 1);
-    return { id: i + 1, name: `大關卡 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, ja: `関門 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
+    return { id: i + 1, zone: i < 3 ? 'A' : 'B', name: `大關卡 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, ja: `関門 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
   S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); map.setView(center, 18);
-  toast(`已產生 ${n} 個大關卡：每 ${t.spacing} 公尺一關，最遠 ${t.spacing * n / 1000} 公里`);
+  toast(`已產生 ${n} 個大關卡：1～3 關 A 區、4～6 關 B 區`);
   makePois(center);
 }
 
 // ===== 主迴圈 =====
-let last = performance.now(), seedTick = 0;
+let last = performance.now(), seedTick = 0, stTick = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   requestAnimationFrame(loop);
@@ -837,7 +886,7 @@ function loop(now) {
     step(me, dt); range.setLatLng(me.pos);
     if (!lastTrail || me.pos.distanceTo(lastTrail) > 3) { lastTrail = me.pos; trail.addLatLng(me.pos); }
     if (!S.gps) mates.forEach(w => { const want = L.latLng(me.pos.lat + w.off[0], me.pos.lng + w.off[1]); if (w.pos.distanceTo(want) > 4) { w.tgt = want; w.speed = CONFIG.walkSpeedDemo * (0.9 / w.lag + 0.2); } step(w, dt); });
-    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); checkMonster(); if (!CONFIG.test.on || S.built) poisAround(); }
+    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); checkMonster(); if ((stTick = (stTick || 0) + 1) % 10 === 0) refreshSt(); if (!CONFIG.test.on || S.built) poisAround(); }
   } catch (e) { showErr(e); }
 }
 function showErr(e) { if (showErr.t && Date.now() - showErr.t < 10000) return; showErr.t = Date.now(); toast('⚠️ ' + (e && e.message || e)); }
@@ -859,7 +908,29 @@ $('gpsBtn').onclick = () => {
 };
 $('allBtn').onclick = () => { if (S.viewAll) { S.viewAll = false; map.setView(me.pos, 18); } else { S.viewAll = true; fitAll(); } setModeText(); };
 $('modeBtn').onclick = () => { location.href = location.pathname + (CONFIG.test.on ? '?mode=jiaoxi' : ''); };
+// 取座標工具：網址加 ?pin=1，點地圖會留下釘子和座標（不會消失），可直接複製
+const PIN = /pin=1/.test(location.search);
+let pinList = [];
+function pinAt(ll, label) {
+  const t = `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`, no = pinList.length + 1;
+  const m = L.marker(ll, { zIndexOffset: 2000, icon: L.divIcon({ className: '', html: `<div class="pin-ic">${no}</div>`, iconSize: [28, 28], iconAnchor: [14, 28] }) }).addTo(map);
+  pinList.push({ no, t, label: label || '' }); drawPins();
+  m.bindPopup(`<b>${no}. ${t}</b>`).openPopup();
+}
+function drawPins() {
+  let box = $('pinBox');
+  if (!box) { box = document.createElement('div'); box.id = 'pinBox'; box.className = 'pin-box'; document.querySelector('main').appendChild(box); }
+  box.innerHTML = `<b>📌 取座標模式</b><small>點地圖放釘子，或站在現場按「記下目前位置」</small>
+    <button class="btn alt" id="pinHere">📍 記下目前位置（GPS）</button>
+    ${pinList.map(p => `<div class="pin-row"><span>${p.no}${p.label ? '・' + esc(p.label) : ''}</span><code>${p.t}</code></div>`).join('')}
+    ${pinList.length ? '<button class="btn" id="pinCopy">複製全部座標</button>' : ''}`;
+  $('pinHere').onclick = () => navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 19); pinAt(ll, `GPS ±${Math.round(p.coords.accuracy)}m`); }, () => toast('定位失敗，請允許定位'), { enableHighAccuracy: true, timeout: 15000 });
+  if ($('pinCopy')) $('pinCopy').onclick = () => { const txt = pinList.map(p => `${p.no}. ${p.t}${p.label ? '（' + p.label + '）' : ''}`).join('\n');
+    try { navigator.clipboard.writeText(txt).then(() => toast('已複製，可以直接貼給我')); } catch (_) { prompt('複製這段', txt); } };
+}
+if (PIN) setTimeout(drawPins, 500);
 map.on('click', e => {
+  if (PIN) return pinAt(e.latlng);
   if (S.gps || !me) return;
   me.tgt = e.latlng; me.speed = CONFIG.walkSpeedDemo;
 });
@@ -876,11 +947,13 @@ function setModeText() { $('mode').textContent = S.gps ? tx('gpsMode') : tx('dem
 $('ttGo').onclick = () => {
   const v = $('trainNo').value.trim().match(/^3490-?(\d{1,2})$/), out = $('ttOut');
   if (!v || +v[1] < 1 || +v[1] > 20) { out.innerHTML = '<div class="res"><b>查無此班次</b><br>該当する列車はありません</div>'; return; }
-  const g = +v[1], r = routeOf(g), nextId = r.find(id => !S.done.has(id)), s = CONFIG.stations.find(x => x.id === nextId);
-  const rows = r.map((id, i) => { const st = CONFIG.stations.find(x => x.id === id), open = S.done.has(id) || id === nextId;
-    return `<div class="row"><span>第 ${i + 1} 站　${open ? esc(st.name) : '？？？'}</span><span>${S.done.has(id) ? '✅ 已到站' : id === nextId ? '➡️ 下一站' : '🔒 未解鎖'}</span></div>`; }).join('');
-  const walk = s ? Math.max(1, Math.round(me.pos.distanceTo(s.at) / 70)) : 0;
-  out.innerHTML = `<div class="res">${s ? `<small>下一站／次の駅</small><br><b>${esc(s.name)}</b><br>${esc(s.ja)}・步行約 ${walk} 分鐘／徒歩約 ${walk} 分` : '<b>全部完成！回剪票口</b>'}</div>` + rows;
+  const g = +v[1], ja = S.profile.lang === 'ja', zone = myZone(g), nx = g === S.profile.group ? nextStation() : null;
+  const rows = ['A', 'B'].map(z => `<p class="zone-h">${z === 'A' ? 'A 區（第 1～3 關）' : 'B 區（第 4～6 關）'}${z === zone ? (ja ? '・今の時間帯' : '・現在開放') : ''}</p>` + CONFIG.stations.filter(st => st.zone === z).map(st => {
+    const k = g === S.profile.group ? stState(st) : (st.zone === zone ? { k: 'open', t: ja ? '開放中' : '開放中' } : stState(Object.assign({}, st, { zone: 'X' })));
+    return `<div class="row"><span>${st.id}. ${esc(ja ? st.ja : st.name)}${nx && nx.id === st.id ? ' ⭐' : ''}</span><span>${LIGHT[k.k]} ${k.t}</span></div>`; }).join('')).join('');
+  const walk = nx ? Math.max(1, Math.round(me.pos.distanceTo(nx.at) * 1.25 / 70)) : 0;
+  out.innerHTML = `<div class="res">${nx ? `<small>${ja ? 'おすすめの次の駅' : '建議下一站'}</small><br><b>⭐ ${esc(ja ? nx.ja : nx.name)}</b><br>${ja ? `徒歩約 ${walk} 分` : `步行約 ${walk} 分鐘`}` : `<b>${ja ? '今の時間帯の関門はすべて完了！' : '這個半場的關卡都完成了！'}</b><br>${ja ? 'Web ゲームで光の種を集めよう' : '去玩網頁遊戲收集光的種子吧'}`}</div>
+    <p class="note">${half() === 1 ? (ja ? '前半' : '上半場') : (ja ? '後半' : '下半場')}：${ja ? `${g <= 10 ? '1～10' : '11～20'}号車は ${zone} エリア` : `第 ${g <= 10 ? '1～10' : '11～20'} 組玩 ${zone} 區`}。🟢 ${ja ? '空き' : '有空位'}　🟡 ${ja ? 'あと1組' : '剩 1 隊'}　🔴 ${ja ? '満員' : '已滿'}</p>` + rows;
 };
 $('resetBtn').onclick = () => { const b = $('resetBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確認清除所有資料'; return; } try { localStorage.removeItem(KEY);  } catch (_) {} location.reload(); };
 
@@ -929,7 +1002,7 @@ $('loginForm').onsubmit = e => { e.preventDefault(); const name = $('nm').value.
   if (back) return location.reload();
   S.profile = prof; save(); $('login').classList.remove('on'); start(); };
 function fitAll() {
-  const b = L.latLngBounds([CONFIG.hotel.at, ...CONFIG.stations.map(s => s.at)]);
+  const b = L.latLngBounds([CONFIG.hotel.at, ...placed().map(s => s.at)]);
   if (me && S.gps) b.extend(me.pos);
   map.fitBounds(b, { padding: [50, 60], maxZoom: 17 });
 }
@@ -939,6 +1012,7 @@ function start() {
   $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
   makeWalkers(); applyLang(); map.setView(CONFIG.center, 18);
   requestAnimationFrame(loop);
+  setTimeout(pollStatus, 1500);
   showGuide(() => {
     if (CONFIG.test.on && !S.gps) $('gpsBtn').click(); // 測試版看完說明就定位，產生身邊的關卡
     if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！${tx('seeds')} ${S.seeds}`);
@@ -964,7 +1038,7 @@ async function loadBoard() {
   if (!CONFIG.backend) { out.innerHTML = `<div class="res">${ja ? 'ランキングはまだ設定されていません。' : '排行榜還沒設定後台網址。'}</div>`; return; }
   sync(true);
   if (!board) out.innerHTML = `<div class="res">${ja ? '読み込み中…' : '載入中…'}</div>`;
-  try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); } catch (_) { if (!board) { out.innerHTML = `<div class="res">${ja ? '読み込めませんでした。後でもう一度。' : '載入失敗，稍後再試。'}</div>`; return; } }
+  try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); applyStatus(board.status); } catch (_) { if (!board) { out.innerHTML = `<div class="res">${ja ? '読み込めませんでした。後でもう一度。' : '載入失敗，稍後再試。'}</div>`; return; } }
   drawBoard();
 }
 function drawBoard() {
@@ -986,7 +1060,13 @@ function drawBoard() {
    <button class="btn alt big" id="rkRe" style="margin-top:14px">🔄 ${ja ? '更新' : '重新整理'}</button>`;
   $('rkRe').onclick = loadBoard;
 }
-setInterval(() => { if ($('rk').classList.contains('on')) loadBoard(); }, 30000);
+setInterval(() => { if ($('rk').classList.contains('on')) loadBoard(); else pollStatus(); }, 30000);
+// 關卡燈號：每 30 秒向後台拿一次
+async function pollStatus() {
+  if (!CONFIG.backend || !S.profile) return;
+  try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); applyStatus(board.status); } catch (_) {}
+}
+function applyStatus(st) { if (!st) return; const old = JSON.stringify(S.status); S.status = st; if (JSON.stringify(st) !== old) refreshSt(); }
 
 // ===== 玩法說明（每次登入都會出現，可跳過） =====
 function showGuide(done) {
@@ -1011,7 +1091,35 @@ function showGuide(done) {
   };
   draw();
 }
-if (S.profile) start(); else $('login').classList.add('on');
+// ===== 關主頁面：網址加 ?staff=1 =====
+const STAFF = /staff=1/.test(location.search);
+function staffPage() {
+  const el = document.createElement('div'); el.className = 'staff'; document.body.appendChild(el);
+  let st = null, cnt = 0; try { st = +localStorage.getItem('lanyang3490-staff-st') || null; } catch (_) {}
+  const send = () => { if (!CONFIG.backend) return toast('還沒設定後台網址');
+    navigator.sendBeacon(CONFIG.backend, new Blob([JSON.stringify({ type: 'status', mode: MODE_NAME, station: st, count: cnt, pin: CONFIG.staffPin })], { type: 'text/plain' })); };
+  const pick = () => { el.innerHTML = `<h2>🚦 關主燈號</h2><p>選擇你負責的關卡</p>${CONFIG.stations.map(x => `<button class="btn alt big st-pick" data-id="${x.id}">${x.zone} 區・第 ${x.id} 關　${esc(x.name)}</button>`).join('')}`;
+    el.querySelectorAll('.st-pick').forEach(b => b.onclick = () => { st = +b.dataset.id; try { localStorage.setItem('lanyang3490-staff-st', st); } catch (_) {} panel(); }); };
+  const panel = async () => {
+    const x = CONFIG.stations.find(y => y.id === st);
+    try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); const j = await r.json(); cnt = (j.status || {})[st] || 0; } catch (_) {}
+    const draw = () => { const full = cnt >= CONFIG.stationCap, k = full ? 'full' : cnt ? 'one' : 'free';
+      el.innerHTML = `<p class="st-name">${x.zone} 區・第 ${x.id} 關<br><b>${esc(x.name)}</b></p>
+        <div class="lamp ${k}">${cnt}<small>/ ${CONFIG.stationCap} 隊</small></div>
+        <p class="lamp-t">${full ? '🔴 已滿：其他隊伍看到不會過來' : cnt ? '🟡 還可以再來 1 隊' : '🟢 有空位'}</p>
+        <div class="st-btns"><button class="btn big" id="inB" ${full ? 'disabled' : ''}>＋ 隊伍進來</button><button class="btn alt big" id="outB2" ${cnt ? '' : 'disabled'}>－ 隊伍離開</button></div>
+        <button class="btn alt" id="chg" style="margin-top:20px">換關卡</button><p class="note">按下後約 30 秒內，所有玩家的地圖燈號會更新。</p>`;
+      $('inB').onclick = () => { cnt = Math.min(CONFIG.stationCap, cnt + 1); send(); draw(); };
+      $('outB2').onclick = () => { cnt = Math.max(0, cnt - 1); send(); draw(); };
+      $('chg').onclick = pick; };
+    draw();
+  };
+  const pin = () => { el.innerHTML = `<h2>🚦 關主燈號</h2><p>請輸入關主密碼</p><input id="pinIn" inputmode="numeric" type="password"><button class="btn big" id="pinGo">進入</button>`;
+    $('pinGo').onclick = () => { if ($('pinIn').value === CONFIG.staffPin) { st ? panel() : pick(); } else toast('密碼錯誤'); }; };
+  pin();
+}
+if (STAFF) staffPage();
+else if (S.profile) start(); else $('login').classList.add('on');
 }
 </script>
 </body>
