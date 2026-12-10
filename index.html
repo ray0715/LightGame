@@ -1,194 +1,1414 @@
-/**
- * 光的種子 — 後台（Google Apps Script）
- * 1. 開一個新的 Google 試算表 → 擴充功能 → Apps Script
- * 2. 把這整份程式碼貼上（取代原本內容）→ 儲存
- * 3. 部署 → 新增部署作業 → 類型選「網頁應用程式」
- *    執行身分：我　／　誰可以存取：所有人
- * 4. 複製「網頁應用程式網址」（…/exec），貼到遊戲 index.html 的 CONFIG.backend
- *
- * 試算表會自動產生「players」工作表：每位玩家一列，每分鐘更新。
- * 關主頁面（遊戲網址加 ?staff=1）回報的燈號也存在這裡。
- * 改過程式碼後要「部署 → 管理部署作業 → 編輯 → 新版本」才會生效。
- */
-const SHEET = 'players';
-const STAFF_PIN = '3490'; // 關主密碼，要跟遊戲 CONFIG.staffPin 一樣
-const HEAD = ['id', '暱稱', '組別', '種子數', '砍殺數', '模式', '最後更新', '換車票數', '合體技', '國籍'];
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>蘭陽停靠站：光的種子</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{--wood:#E6CDA3;--edge:#B48A57;--deep:#8A6236;--lamp:#FFC83D;--ink:#3B3350;--navy:#2D3A6B;--paper:#FFF8E7;--blue:#4A8FE7;--mint:#BFEBD8;--peach:#FFD8A8;--sky:#CDEBFF;--coral:#FF8A65}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+h1,h2,h3,header b,.st-ic,.tt-head b,nav button,.btn,.hud b,.login h1{font-family:Huninn,"Noto Sans TC",system-ui,sans-serif}
+#app{display:grid;grid-template-rows:auto 1fr;height:100%;max-width:560px;margin:0 auto;position:relative;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#6EB6FF,#8FD3C1);color:#fff;border-radius:0 0 22px 22px;box-shadow:0 4px 0 rgba(45,58,107,.12);position:relative;z-index:2}
+header b{font-size:19px;letter-spacing:1px;text-shadow:0 2px 0 rgba(45,58,107,.25)}header small{opacity:.9;font-size:12px;display:block}
+.lang-btn{width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(45,58,107,.15);cursor:pointer;flex:none}
+.me-chip{margin-left:auto;background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;display:flex;align-items:center;gap:6px;font-size:13px;box-shadow:0 3px 0 rgba(45,58,107,.15);border:0;font-family:inherit}
+.me-chip i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:12px}
+main{position:relative;overflow:hidden}
+#map{position:absolute;inset:0;background:#E8F6EE;z-index:0}
+.leaflet-tile-pane{filter:saturate(.9) brightness(1.08) contrast(.88) sepia(.12) hue-rotate(-4deg)}
+.frame{position:absolute;inset:0;z-index:450;pointer-events:none;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 9px var(--peach),inset 0 0 60px rgba(255,214,170,.55)}
+.clouds{position:absolute;inset:-20%;z-index:440;pointer-events:none;opacity:.28;background:radial-gradient(60px 36px at 20% 30%,#fff 60%,transparent 62%),radial-gradient(80px 44px at 70% 20%,#fff 60%,transparent 62%),radial-gradient(70px 40px at 40% 75%,#fff 60%,transparent 62%),radial-gradient(90px 50px at 85% 70%,#fff 60%,transparent 62%);animation:drift 40s linear infinite}
+@keyframes drift{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+.range{fill:#FFE98A;fill-opacity:.22;stroke:#F5B82E;stroke-width:3;stroke-dasharray:8 7;animation:rangeP 2s ease-in-out infinite}
+@keyframes rangeP{50%{fill-opacity:.32}}
+.trail{stroke:#FF9E7A;stroke-width:5;stroke-dasharray:1 12;stroke-linecap:round;fill:none}
+.view{position:absolute;inset:0;overflow:auto;background:var(--paper);display:none;padding:16px;z-index:1000}
+.view.on{display:block}
+main.tt .bar,main.tt .dock,main.tt .hud{display:none}
+nav{display:flex;background:rgba(255,255,255,.35);border-radius:999px;padding:3px;gap:2px}
+nav button{border:0;background:none;font-size:14px;padding:0 12px;color:#fff;min-height:36px;border-radius:999px;cursor:pointer}
+nav button.on{background:#fff;color:var(--blue);box-shadow:0 2px 0 rgba(45,58,107,.15)}
+.bar{position:absolute;left:12px;right:12px;top:12px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 3px 0 rgba(45,58,107,.15);border:2px solid var(--mint)}
+.btn{border:0;border-radius:999px;font-size:16px;padding:10px 16px;min-height:46px;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 4px 0 #D9603F}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #D9603F}
+.btn.alt{background:#fff;color:var(--navy);box-shadow:0 4px 0 #C9D8EA;border:2px solid #E2ECF8}
+.btn.big{width:100%;font-size:18px}
+.dock{position:absolute;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:500;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.dock .btn{font-size:14px;min-height:42px;padding:8px 14px}
+.arrive{position:absolute;left:50%;bottom:172px;transform:translateX(-50%) scale(.6);opacity:0;z-index:520;transition:.25s;pointer-events:none;white-space:nowrap;font-size:18px}
+.arrive.on{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto;animation:hop 1.1s ease-in-out infinite}
+.hud{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:510;background:#fff;border-radius:22px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(45,58,107,.18);border:3px solid #FFE08A}
+.hud svg{width:44px;height:44px}
+.hud b{font-size:30px;line-height:1;color:#E08A1E;display:block}.hud small{font-size:11px;color:#8a7a5a}
+.hud.bump{animation:bump .35s ease-out}
+@keyframes bump{40%{transform:scale(1.18)}}
+.fly{position:fixed;z-index:3000;width:34px;height:34px;pointer-events:none;transition:transform .7s cubic-bezier(.5,-0.4,.6,1),opacity .7s}
+.toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:900;background:var(--navy);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.sheet{position:absolute;inset:0;z-index:1500;background:rgba(40,40,70,.45);display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.card{background:#fff;width:100%;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88%;overflow:auto}
+.card h3{margin:0 0 6px;font-size:22px}.card p{margin:6px 0}
+/* 登入畫面 */
+.login{position:absolute;inset:0;z-index:4000;background:linear-gradient(180deg,#BFE6FF 0,#E6F7EF 55%,#FFF3D6 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.login.on{display:flex}
+.login h1{margin:8px 0 2px;font-size:34px;color:var(--navy);text-align:center}
+.login .sub{margin:0 0 16px;color:#5a6680;text-align:center}
+.login form{width:100%;max-width:380px;background:#fff;border-radius:24px;padding:18px;box-shadow:0 6px 0 rgba(45,58,107,.12)}
+label{font-size:13px;color:#5a6680;display:block;margin-top:8px}
+input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid #E2ECF8;margin:4px 0 6px;min-height:46px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:3px solid #FFD8A8;border-color:#FFB48A}
+.langs{display:flex;gap:8px;margin:4px 0 12px}.langs button{flex:1;min-height:44px;border-radius:14px;border:2px solid #E2ECF8;background:#fff;font:inherit;font-size:16px}
+.langs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.err{color:#C8372D;font-size:13px;min-height:18px}
+/* 車廂角色 */
+.car-ic{width:64px;height:64px}.car-ic svg{width:64px;height:64px;overflow:visible}
+.car-ic .flip{transform-origin:32px 32px}.car-ic.left .flip{transform:scaleX(-1)}
+.car-ic .body{transform-origin:32px 40px}
+.car-ic.walk .body{animation:bob .36s ease-in-out infinite}
+.car-ic.walk .legA{animation:legA .36s ease-in-out infinite;transform-origin:22px 46px}
+.car-ic.walk .legB{animation:legB .36s ease-in-out infinite;transform-origin:42px 46px}
+.car-ic.idle .body{animation:breathe 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2.5px)}}
+@keyframes legA{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-22deg)}}
+@keyframes legB{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(22deg)}}
+@keyframes breathe{50%{transform:scale(1.03,.97)}}
+.mate .car-ic{transform:scale(.72)}
+/* 站牌 */
+.sign{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);width:max-content}
+.st-ic{background:#fff;color:var(--ink);border-radius:14px;padding:4px 10px 5px;font-size:13px;white-space:nowrap;box-shadow:0 3px 0 rgba(45,58,107,.18);border:3px solid var(--sky)}
+.st-ic .no{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--sky);color:var(--navy);font-size:12px;margin-right:4px}
+.sign .post{width:5px;height:14px;background:var(--edge);border-radius:2px}.sign .foot{width:16px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.st-ic.next{border-color:var(--coral);animation:hop 1.1s ease-in-out infinite}.st-ic.next .no{background:var(--coral);color:#fff}
+.st-ic.done{border-color:#7ED3A8;background:#F0FFF6}.st-ic.done .no{background:#7ED3A8;color:#fff}
+.st-ic.home{border-color:var(--wood);background:#FFF4E0}
+@keyframes hop{50%{transform:translateX(-50%) translateY(-5px)}}
+.st-ic.next{animation-name:hop2}@keyframes hop2{50%{transform:translateY(-5px)}}
+/* 光的種子 */
+.seed{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;position:relative}
+.seed svg{width:34px;height:34px;animation:sway 2.2s ease-in-out infinite;transform-origin:50% 90%;position:relative}
+.seed.gold svg{width:38px;height:38px}
+/* 太遠：灰灰的、睡著 */
+.seed.far svg{opacity:.45;filter:grayscale(.85);animation:none;transform:scale(.8)}
+/* 可以採：發光＋光圈一直擴散 */
+.seed:not(.far) svg{filter:drop-shadow(0 0 8px #FFE066) drop-shadow(0 0 16px rgba(255,200,40,.9));animation:sway 1s ease-in-out infinite}
+.seed:not(.far)::before,.seed:not(.far)::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,140,.85) 0,rgba(255,214,90,.35) 45%,transparent 70%);animation:halo 1.4s ease-out infinite}
+.seed:not(.far)::after{animation-delay:.7s}
+.seed.gold:not(.far)::before,.seed.gold:not(.far)::after{background:radial-gradient(circle,rgba(255,190,60,.95) 0,rgba(255,150,0,.4) 45%,transparent 70%)}
+@keyframes halo{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.9);opacity:0}}
+/* 採到：飛到中間跳舞 */
+.dance{position:fixed;z-index:3000;left:0;top:0;width:40px;height:40px;pointer-events:none;transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .5s}
+.dance .jig{width:40px;height:40px}.dance svg{width:40px;height:40px;filter:drop-shadow(0 0 10px #FFE066)}
+.dance.on .jig{animation:jig .5s ease-in-out 2}
+@keyframes jig{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-14deg)}50%{transform:translateY(0) rotate(0) scaleX(1.1)}75%{transform:translateY(-10px) rotate(14deg)}}
+.dance .say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%) scale(.4);margin-bottom:6px;background:#fff;color:var(--navy);border:2px solid #FFD54F;border-radius:14px;padding:3px 8px;font-size:7px;white-space:nowrap;opacity:0;transition:.25s;font-family:Huninn,"Noto Sans TC",sans-serif}
+.dance .say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:#FFD54F}
+.dance.on .say{opacity:1;transform:translateX(-50%) scale(1)}
+.dance .plus{position:absolute;left:100%;top:-4px;font-size:9px;font-weight:700;color:#E08A1E;opacity:0;transition:.3s .2s;font-family:Huninn,sans-serif}
+.dance.on .plus{opacity:1}
+@keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-2px)}}
+.tt-head{background:linear-gradient(135deg,#6EB6FF,#8FD3C1);color:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 4px 0 rgba(45,58,107,.12)}
+.tt-head b{font-size:20px}.tt-head small{display:block;opacity:.9}
+.res{background:#EEF5FC;border:2px solid #CFE3F7;border-radius:18px;padding:14px;margin-top:12px}
+.res b{font-size:22px;color:var(--navy)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed #d8cdb5;font-size:15px}
+.note{font-size:12px;color:#8a94a8;margin-top:12px;line-height:1.6}
+/* 小關卡 */
+.poi-sign{cursor:pointer}
+.poi-dot{width:22px;height:22px;border-radius:50%;background:#8B6CEF;color:#fff;border:3px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 2px 4px rgba(45,58,107,.35);cursor:pointer}.poi-dot.done{background:#F2C14E}
+.st-ic.mini{border-color:#A98BF5;background:#F7F2FF}.st-ic.mini .no{background:#8B6CEF;color:#fff}
+.st-ic.mini.done{border-color:#F2C14E;background:#FFF8DC;color:#8A6A1F}.st-ic.mini.done .no{background:#F2C14E}
+.arrive.quiz{background:#7C5CE0;box-shadow:0 4px 0 #5A3DB8;max-width:86%;overflow:hidden;text-overflow:ellipsis}
+.qtag{display:inline-block;background:#fff;border:2px solid var(--c);border-radius:999px;padding:3px 10px;font-size:13px;margin:0 0 6px}
+.opts{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.opt{font:inherit;font-size:17px;text-align:left;padding:12px 14px;min-height:50px;border-radius:14px;border:2px solid #E2ECF8;background:#fff;color:var(--ink);cursor:pointer}
+.opt.right{background:#E7F8EE;border-color:#3CB371}.opt.wrong{background:#FDECEA;border-color:#E2574C}
+/* 怪物 */
+.boss-ic{width:72px;height:72px;position:relative;cursor:pointer;animation:monBob 2s ease-in-out infinite}
+.boss-ic svg{width:72px;height:72px;filter:drop-shadow(0 0 10px rgba(150,80,230,.8))}
+.boss-ic .crown{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:22px}
+.boss-ic .tag{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);white-space:nowrap;background:#6A3FC9;color:#fff;font-size:11px;padding:1px 7px;border-radius:999px}
+.boss-ic.near svg{filter:drop-shadow(0 0 14px #FFD54F)}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}
+.qrbox .qr{background:#fff;padding:10px;border-radius:16px;border:3px solid var(--navy)}
+.qrbox .qr svg,.qrbox .qr img{width:200px;height:200px;display:block}
+.qrbox .code{font:700 22px/1 ui-monospace,monospace;letter-spacing:2px;color:var(--navy)}
+.scan-v{width:100%;max-height:300px;border-radius:16px;background:#000;object-fit:cover}
+.met{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.met span{background:#F2F6FC;border-radius:999px;padding:3px 10px;font-size:13px}
+.role{display:inline-block;background:#FFF3C4;border:2px dashed #E0A020;border-radius:12px;padding:6px 10px;margin:4px 0;font-size:15px}
+.opt .lt{display:inline-block;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;margin-right:8px}
+.hint{background:#EAF6FF;border-left:5px solid #4AB3F4;border-radius:10px;padding:8px 10px;margin:6px 0}
+.boss-pp{display:flex;gap:8px;justify-content:center;margin:10px 0;font-size:34px}.boss-pp i{font-style:normal;opacity:.25;transition:.3s}.boss-pp i.on{opacity:1;transform:scale(1.15)}
+.boss-t{font-size:44px;font-weight:800;text-align:center;color:#6A3FC9}
+.rd-feed{position:absolute;top:30%;z-index:4;background:rgba(106,63,201,.9);color:#fff;font-weight:700;padding:4px 10px;border-radius:999px;animation:rdf 1.6s ease-out forwards;pointer-events:none;white-space:nowrap}@keyframes rdf{from{transform:translateY(0);opacity:1}to{transform:translateY(-70px);opacity:0}}
+.rd-ult{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,240,150,.95),rgba(255,180,60,.4) 60%,transparent 75%);animation:rdu 1.8s ease-out forwards;pointer-events:none}.rd-ult b{font-size:40px;color:#6A3FC9;text-shadow:0 3px 0 #fff}.rd-ult span{font-size:56px;font-weight:900;color:#E2574C;text-shadow:0 3px 0 #fff}@keyframes rdu{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}80%{opacity:1}100%{opacity:0}}
+.rd-fog{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none;background:radial-gradient(circle at 30% 40%,rgba(235,235,245,.97),rgba(200,200,220,.95));transition:opacity .2s}
+.rd-gauge{height:12px;border-radius:999px;background:rgba(255,255,255,.4);overflow:hidden;margin-bottom:8px}.rd-gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#B388FF,#FFD54F);transition:width .15s}
+.rd-ult-b{background:#6A3FC9;box-shadow:0 4px 0 #4B2A96}.rd-ult-b:disabled{opacity:.55}.rd-ult-b.ready{animation:hop2 .8s ease-in-out infinite}
+.callbar{position:absolute;left:10px;right:10px;top:56px;z-index:1600;background:#6A3FC9;color:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 6px 18px rgba(60,30,120,.35);display:none;animation:callIn .35s ease-out}
+.callbar.on{display:block}.callbar b{font-size:16px}.callbar p{margin:2px 0 8px;font-size:13px;opacity:.9}.callbar .row{display:flex;gap:8px}.callbar .btn{flex:1;min-height:40px;font-size:15px;background:#FFD54F;color:#3A2A00;box-shadow:0 3px 0 #C9A227}.callbar .btn.alt{background:rgba(255,255,255,.2);color:#fff;border:0;box-shadow:none;flex:0 0 auto}
+@keyframes callIn{from{transform:translateY(-20px);opacity:0}}
+.call-pulse{width:26px;height:26px;border-radius:50%;background:rgba(106,63,201,.5);border:3px solid #6A3FC9;animation:cp 1.2s ease-out infinite}@keyframes cp{0%{transform:scale(.6)}100%{transform:scale(2.2);opacity:0}}
+.mult{font-size:12px;color:#6A3FC9;font-weight:700;margin-left:4px}
+.mon-ic{width:38px;height:38px;position:relative;cursor:pointer;animation:monBob 1.6s ease-in-out infinite}
+.mon-ic svg{width:38px;height:38px;filter:drop-shadow(0 0 6px rgba(120,90,200,.5))}
+.mon-bang{display:none;position:absolute;right:-2px;top:-8px;width:20px;height:20px;border-radius:50%;background:#E2574C;color:#fff;font-weight:700;font-size:14px;place-items:center;border:2px solid #fff}
+.mon-ic.near{animation:monBob .5s ease-in-out infinite;transform-origin:50% 90%}.mon-ic.near .mon-bang{display:grid}.mon-ic.near svg{width:46px;height:46px;margin:-4px}.mon-ic.near svg{filter:drop-shadow(0 0 10px #E2574C)}
+@keyframes monBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.arrive.fight{background:#E2574C;box-shadow:0 4px 0 #A93A31}
+.meet{text-align:center}.meet-mon svg{width:120px;height:120px;animation:monBob 1s ease-in-out infinite}
+.battle{position:absolute;inset:0;z-index:2500;display:none;flex-direction:column;background:linear-gradient(180deg,#5FB4F0 0,#9FD6F8 45%,#CDEBFF 62%);color:var(--navy);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.battle.on{display:flex}
+.bt-top{padding:14px 16px 6px;position:relative;z-index:2;text-shadow:0 1px 0 rgba(255,255,255,.6);display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bt-top b{font-size:20px;font-family:Huninn,sans-serif}.bt-top span{margin-left:auto;font-size:16px}
+.hp{width:100%;height:14px;border-radius:999px;background:rgba(255,255,255,.55);overflow:hidden;border:2px solid #fff}.hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#FF8A65,#FFD54F);transition:width .2s}
+.arena{flex:1;position:relative;overflow:hidden}
+.arena.flash{animation:flash .5s}@keyframes flash{30%{background:rgba(255,240,170,.8)}}
+.bt-mon{position:absolute;left:50%;top:50%;width:210px;height:210px;margin:-105px 0 0 -105px;animation:monBob 1.4s ease-in-out infinite;pointer-events:none}
+.bt-mon svg{width:210px;height:210px}
+.bt-mon.hurt{animation:hurt .25s}@keyframes hurt{30%{transform:translateX(-8px) scale(.95);filter:brightness(2)}70%{transform:translateX(8px)}}
+.bt-mon.taunt{animation:taunt .5s}@keyframes taunt{50%{transform:scale(1.15) rotate(8deg)}}
+.bt-mon.beaten{animation:beaten 1s forwards}@keyframes beaten{to{transform:scale(.2) rotate(360deg);opacity:0;filter:brightness(3)}}
+.bt-mon.flee{animation:flee 1s forwards}@keyframes flee{to{transform:translateX(320px);opacity:0}}
+.weak{position:absolute;width:52px;height:52px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px #FFB300;background:radial-gradient(circle,#FFF9C4 0,#FFD54F 45%,rgba(255,180,0,0) 72%);animation:weak 1s ease-out forwards;z-index:2;cursor:pointer}
+@keyframes weak{0%{transform:scale(.3)}20%{transform:scale(1.1)}80%{opacity:1}100%{transform:scale(.8);opacity:0}}
+.weak.pop{animation:none;transform:scale(1.6);opacity:0;transition:.2s}
+.dmg{position:absolute;font:700 26px Huninn,sans-serif;color:#FFE066;text-shadow:0 2px 0 #A93A31;animation:dmg .7s ease-out forwards;pointer-events:none;z-index:3}
+@keyframes dmg{to{transform:translateY(-40px);opacity:0}}
+.bt-bottom{padding:12px 16px calc(16px + env(safe-area-inset-bottom));min-height:110px;background:#6CC46A;position:relative;z-index:2;color:#fff;text-shadow:0 1px 2px rgba(30,80,30,.6)}
+.bt-mode{position:absolute;z-index:3;left:50%;top:76px;transform:translateX(-50%);font-size:12px;background:rgba(255,255,255,.75);padding:2px 10px;border-radius:999px}
+.btn.ult{background:#FFD54F;color:#5A3D00;box-shadow:0 4px 0 #C99A1A}.btn.ult:disabled{opacity:.45}
+.rps-q{text-align:center;margin:0 0 8px;font-size:16px}
+.rps{display:flex;gap:10px}.rps button{flex:1;font-size:40px;min-height:84px;border-radius:18px;border:3px solid #fff;background:rgba(255,255,255,.35);color:var(--navy);cursor:pointer;text-shadow:none}
+.rps button small{display:block;font-size:13px}.rps button.pick{background:#FFD54F;color:#3B3350}
+.mon-hand{position:absolute;left:50%;top:12%;transform:translateX(-50%);font-size:64px;animation:pop .3s}
+@keyframes pop{from{transform:translateX(-50%) scale(.2)}}
+.beat{position:absolute;width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.18);z-index:2;cursor:pointer;padding:0}
+.beat i{position:absolute;inset:-4px;border-radius:50%;border:4px solid #FFD54F;box-shadow:0 0 12px #FFD54F;pointer-events:none}
+.beat.perfect{background:#FFD54F}.beat.good{background:#8FD3F7}.beat.miss{opacity:.3}
+.beat[data-g]::after{content:attr(data-g);position:absolute;left:50%;top:-24px;transform:translateX(-50%);font:700 14px Huninn,sans-serif;color:#FFE066}
+.bt-res{text-align:center;font-size:16px;margin-bottom:10px}.bt-res b{font-size:24px;font-family:Huninn,sans-serif}
+/* 玩法說明 */
+.guide{position:absolute;inset:0;z-index:3500;background:rgba(40,40,70,.55);display:none;align-items:center;justify-content:center;padding:20px}
+.guide.on{display:flex}
+.g-card{background:#fff;border-radius:26px;padding:18px 18px 16px;width:100%;max-width:380px;text-align:center;position:relative;box-shadow:0 8px 0 rgba(45,58,107,.15)}
+.g-skip{position:absolute;right:12px;top:10px;border:0;background:none;color:#8a94a8;font:inherit;font-size:13px;padding:6px;cursor:pointer}
+.g-art{height:130px;display:grid;place-items:center;margin:18px 0 4px;background:linear-gradient(180deg,#E6F6FF,#F2FBF6);border-radius:20px}
+.g-car svg{width:100px;height:100px;overflow:visible}
+.g-row{display:flex;gap:10px;align-items:center;justify-content:center}.g-row>svg{width:64px;height:64px}
+.g-mon svg{width:56px;height:56px}.g-big{font-size:64px}
+.g-card h3{margin:10px 0 6px;font-size:22px;font-family:Huninn,sans-serif}.g-card p{margin:0;line-height:1.6;color:#4a5570}
+.g-dots{display:flex;gap:6px;justify-content:center;margin:14px 0}.g-dots i{width:8px;height:8px;border-radius:50%;background:#D9E3F0}.g-dots i.on{background:var(--coral);width:20px;border-radius:999px}
+.g-nav{display:flex;gap:8px}.g-nav .btn{flex:1}
+/* 對決場景：藍天白雲草地 */
+.bt-sky{position:absolute;inset:0;pointer-events:none}
+.bt-sky i{position:absolute;background:#fff;border-radius:999px;opacity:.95;animation:cloud 26s linear infinite}
+.bt-sky i::before,.bt-sky i::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.bt-sky i::before{width:55%;height:160%;left:15%;bottom:20%}.bt-sky i::after{width:40%;height:130%;right:12%;bottom:25%}
+.bt-sky .c1{width:110px;height:30px;top:8%;left:-20%}.bt-sky .c2{width:80px;height:24px;top:22%;left:-30%;animation-duration:34s;animation-delay:-14s}.bt-sky .c3{width:140px;height:36px;top:4%;left:-40%;animation-duration:40s;animation-delay:-25s;opacity:.8}
+@keyframes cloud{to{transform:translateX(160vw)}}
+.bt-grass{position:absolute;left:-10%;right:-10%;bottom:0;height:34%;pointer-events:none;background:radial-gradient(120% 60% at 30% 0,#9BE08A 0,#7ACF6B 50%,transparent 51%),radial-gradient(120% 70% at 85% 10%,#8AD97B 0,#6CC46A 50%,transparent 51%),linear-gradient(#6CC46A,#6CC46A) bottom/100% 70% no-repeat}
+.bt-grass::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 60%,#FFF59D 0 3px,transparent 4px),radial-gradient(circle at 70% 75%,#FFFFFF 0 3px,transparent 4px),radial-gradient(circle at 45% 85%,#FFCDD2 0 3px,transparent 4px),radial-gradient(circle at 88% 55%,#FFF59D 0 3px,transparent 4px)}
+.bt-mon{z-index:1}
+/* 滑動斬擊 */
+.slash-cv{position:absolute;inset:0;width:100%;height:100%;z-index:4;touch-action:none}
+.fog{position:absolute;left:0;top:0;width:56px;height:56px;border-radius:50%;z-index:3;pointer-events:none;background:radial-gradient(circle at 35% 35%,#B9AEE0 0,#7B6FA8 55%,#4B3F78 100%);box-shadow:0 0 12px rgba(75,63,120,.5)}
+.fog::after{content:"";position:absolute;left:16px;top:20px;width:6px;height:8px;border-radius:50%;background:#FFF3B0;box-shadow:18px 0 0 #FFF3B0}
+.fog.cut{transition:.25s;opacity:0;filter:brightness(2.5);scale:1.5}.fog.gone{transition:.25s;opacity:0}
+/* 彈弓光種 */
+.bt-mon.target{width:120px;height:120px;margin:-60px 0 0 -60px;animation:none}.bt-mon.target svg{width:120px;height:120px}
+.sling-sv{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.ammo{position:absolute;left:0;top:0;width:44px;height:44px;z-index:5;touch-action:none;cursor:grab}.ammo svg{width:44px;height:44px;filter:drop-shadow(0 0 8px #FFE066);animation:sway 1s ease-in-out infinite}
+.ammo::before{content:"";position:absolute;inset:-22px}
+.dmg.miss-t{color:#fff;text-shadow:0 2px 0 #4B3F78}
+/* 排行榜 */
+.rk-h{margin:18px 0 8px;font-size:18px;font-family:Huninn,sans-serif}
+.rk-bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.rk-bar.me{font-weight:700}
+.rk-g{width:30px;height:24px;border-radius:8px;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.rk-track{flex:1;height:14px;background:#EEF2F8;border-radius:999px;overflow:hidden}.rk-track i{display:block;height:100%;border-radius:999px}
+.rk-bar b{width:44px;text-align:right}
+.rk-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;font-size:15px}.rk-row:nth-child(even){background:#F7F9FC}
+.rk-row.me{background:#FFF1D6;border:2px solid #FFD08A}
+.rk-no{width:28px;text-align:center;font-weight:700}.rk-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-name small{margin-left:6px;color:#8a94a8}
+.rk-row b{color:#E08A1E}
+/* 標題列：三個分頁也擠得下 */
+header b{white-space:nowrap;font-size:17px}
+nav button{white-space:nowrap;padding:0 10px}
+.me-chip span{max-width:4.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){header{gap:6px;padding-left:10px;padding-right:10px}header b{font-size:15px}nav button{padding:0 8px;font-size:13px}.me-chip{padding:3px}.me-chip span{display:none}}
+/* 取座標工具 */
+.pin-ic{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#E2574C;color:#fff;display:grid;place-items:center;font-weight:700;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.pin-box{position:absolute;right:10px;top:56px;z-index:900;width:230px;max-height:55%;overflow:auto;background:#fff;border-radius:16px;padding:10px;box-shadow:0 4px 0 rgba(45,58,107,.18);display:flex;flex-direction:column;gap:6px;font-size:13px}
+.pin-box small{color:#8a94a8}.pin-box .btn{font-size:14px;min-height:40px;padding:6px 10px}
+.pin-row{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #E2ECF8;padding:3px 0}.pin-row code{font-size:12px}
+/* 燈號 */
+.light{display:block;font-size:11px;margin-top:2px;font-weight:700}
+.light.free{color:#2E9E5B}.light.one{color:#C98A00}.light.full{color:#D23B30}.light.locked{color:#8a94a8}
+.st-ic.locked{opacity:.55;filter:grayscale(.8);border-color:#C9D2DE}
+.zone-h{margin:14px 0 2px;font-weight:700;color:var(--navy)}
+/* 關主頁面 */
+.staff{position:fixed;inset:0;z-index:5000;background:var(--paper);padding:24px 20px;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:center;max-width:560px;margin:0 auto}
+.staff h2{margin:8px 0 0;font-family:Huninn,sans-serif}.st-pick{text-align:left}
+.st-name{font-size:16px;margin:0}.st-name b{font-size:26px;font-family:Huninn,sans-serif}
+.lamp{width:190px;height:190px;border-radius:50%;margin:10px auto;display:grid;place-items:center;align-content:center;font:700 72px Huninn,sans-serif;color:#fff;transition:.3s}
+.lamp small{font-size:18px;display:block}
+.lamp.free{background:#3CB371;box-shadow:0 0 40px #3CB371}.lamp.one{background:#F2B21C;box-shadow:0 0 40px #F2B21C}.lamp.full{background:#E2574C;box-shadow:0 0 50px #E2574C}
+.lamp-t{font-size:18px;font-weight:700;margin:0}
+.st-btns{display:flex;flex-direction:column;gap:10px}.st-btns .btn{min-height:64px;font-size:22px}.st-btns .btn:disabled{opacity:.4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><b id="ttl">光的種子</b><nav><button class="on" data-v="map" id="navMap">地圖</button><button data-v="tt" id="navTt">時刻</button><button data-v="rk" id="navRk">排行</button></nav><button class="lang-btn" id="langBtn" aria-label="切換語言／言語切替">中</button><button class="me-chip" id="meChip" aria-label="我的資料"><i id="meDot">07</i><span id="meName">旅客</span></button></header>
+<main>
+ <div id="map"></div>
+ <div class="clouds"></div><div class="frame"></div>
+ <div class="bar"><span class="pill" id="mode"></span><span class="pill" id="acc" hidden></span></div>
+ <div class="dock"><button class="btn alt" id="gpsBtn"></button><button class="btn alt" id="allBtn"></button><button class="btn alt" id="modeBtn"></button><button class="btn" id="tkBtn" style="background:#6A3FC9;box-shadow:0 4px 0 #4B2A96">🎫 交換車票</button></div>
+ <button class="btn arrive" id="arriveBtn"></button><button class="btn arrive quiz" id="quizBtn"></button><button class="btn arrive fight" id="fightBtn"></button>
+ <div class="hud" id="hud" aria-live="polite">
+  <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#FFF3C4"/><path d="M22 34 C13 34 11 25 16 19 C19 15 22 12 22 12 C22 12 25 15 28 19 C33 25 31 34 22 34 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="2"/><path d="M22 12 C22 8 25 5 29 5 C29 9 26 12 22 12 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="18.5" cy="25" r="1.6" fill="#7A4B2A"/><circle cx="25.5" cy="25" r="1.6" fill="#7A4B2A"/><path d="M19.5 29 q2.5 2 5 0" stroke="#7A4B2A" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+  <div><b id="seedN">0</b><small id="seedLbl">光的種子</small></div>
+ </div>
+ <section class="view" id="rk">
+  <div class="tt-head"><b id="rkTitle">排行榜</b><small id="rkSub">每分鐘更新</small></div>
+  <div id="rkOut"></div>
+ </section>
+ <section class="view" id="tt">
+  <div class="tt-head"><b>列車時刻查詢</b><small>時刻表検索</small></div>
+  <label for="trainNo">車次／列車番号</label>
+  <input id="trainNo" inputmode="numeric" placeholder="3490-07">
+  <button class="btn big" id="ttGo">查詢／検索</button>
+  <div id="ttOut"></div>
+  <button class="btn alt big" id="resetBtn" style="margin-top:18px">重新開始（清除這支手機的資料）</button>
+  <p class="note">所有資料（登入資訊、光的種子、到站紀錄）都存在這支手機，關掉瀏覽器再打開還在。請固定用同一個瀏覽器（Safari 或 Chrome），換瀏覽器或用無痕模式會看不到。<br>上半場：第 1～10 組玩 A 區（第 1～3 關），第 11～20 組玩 B 區（第 4～6 關）；下半場交換。每關同時最多 2 隊，站牌上的燈號由關主更新。</p>
+ </section>
+ <div class="toast" id="toast"></div>
+ <div class="callbar" id="callBar"></div>
+ <div class="battle" id="battle"></div>
+ <div class="guide" id="guide"></div>
+ <div class="sheet" id="sheet"><div class="card" id="cardBody"></div></div>
+</main>
 
-function sheet_() {
-  const ss = SpreadsheetApp.getActive();
-  let s = ss.getSheetByName(SHEET);
-  if (!s) {
-    s = ss.insertSheet(SHEET);
-    s.appendRow(HEAD);
-    s.setFrozenRows(1);
+<div class="login" id="login">
+ <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true"><ellipse cx="75" cy="102" rx="58" ry="6" fill="rgba(0,0,0,.08)"/><path d="M75 92 C48 92 40 66 55 48 C64 37 75 26 75 26 C75 26 86 37 95 48 C110 66 102 92 75 92 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="4"/><path d="M75 26 C75 14 85 6 98 6 C98 18 88 26 75 26 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="3"/><circle cx="65" cy="66" r="4" fill="#7A4B2A"/><circle cx="85" cy="66" r="4" fill="#7A4B2A"/><path d="M68 76 q7 6 14 0" stroke="#7A4B2A" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="58" cy="74" r="4" fill="#FFB3A1" opacity=".7"/><circle cx="92" cy="74" r="4" fill="#FFB3A1" opacity=".7"/></svg>
+ <h1>光的種子</h1>
+ <p class="sub">蘭陽停靠站・扶青第 37 站<br>光の種を集めよう</p>
+ <form id="loginForm" novalidate>
+  <label>語言／言語</label>
+  <div class="langs"><button type="button" data-lg="zh" class="on">中文</button><button type="button" data-lg="ja">日本語</button></div>
+  <label>國籍／国籍</label>
+  <div class="langs"><button type="button" data-nat="tw" class="on">🇹🇼 台灣</button><button type="button" data-nat="jp">🇯🇵 日本</button></div>
+  <label for="nm" id="lbName">暱稱</label>
+  <input id="nm" maxlength="12" autocomplete="nickname" placeholder="例如：小光">
+  <label for="gp" id="lbGroup">組別（車廂）</label>
+  <select id="gp"></select>
+  <div class="err" id="err"></div>
+  <button class="btn big" type="submit" id="goBtn">出發！</button>
+  <p class="note" id="lgNote">資料只存在這支手機，不會上傳。</p>
+ </form>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+{
+// ===== 設定區 =====
+const CONFIG = {
+  center: [24.82995, 121.77564],
+  hotel: { name: '中天（剪票口）', ja: 'ホテル（改札）', at: [24.82995, 121.77564] },
+  stations: [
+    // A 區（第 1～3 關）、B 區（第 4～6 關）；at: null 代表地點待定，地圖上先不顯示
+    { id: 1, zone: 'A', name: '礁溪溫泉廣場', ja: '礁渓温泉広場', at: [24.82905, 121.77523] },
+    { id: 2, zone: 'A', name: '礁溪火車站', ja: '礁渓駅', at: [24.82775, 121.77472] },
+    { id: 3, zone: 'A', name: '湯圍溝溫泉公園', ja: '湯圍溝温泉公園', at: [24.82893, 121.77082] },
+    { id: 4, zone: 'B', name: '礁溪地景廣場', ja: '礁渓地景広場', at: [24.82906, 121.77648] },
+    { id: 5, zone: 'B', name: '礁溪溫泉公園', ja: '礁渓温泉公園', at: [24.83307, 121.77741] },
+    { id: 6, zone: 'B', name: '第六關（暫定）', ja: '第6関門（未定）', at: null },
+  ],
+  // 後台：貼上 Google Apps Script 部署後的網址（…/exec）。留空就不上傳、排行榜不顯示
+  backend: 'https://script.google.com/macros/s/AKfycbxVZG8hgffyejwmehVvI_ab9zikKoBV9othWvGxorc9gOeqPsY5oZmR0yV8ays_d9TMCg/exec',
+  // 上下半場：第 1～10 組上半場玩 A 區、下半場玩 B 區；第 11～20 組相反
+  half2At: '2027-05-01T15:15:00+08:00',
+  stationCap: 2,      // 每關同時最多幾隊（關主在後台按）
+  staffPin: '3490',   // 關主頁面密碼（Code.gs 的 STAFF_PIN 要一樣）
+  arriveRadius: 40,
+  walkSpeedDemo: 9,
+  // 光的種子：地圖切成格子，每格可能長出一顆；同一格每 regrowMin 分鐘重新長出
+  seeds: { cell: 25, chance: 0.55, showRadius: 90, pickRadius: 30, goldEvery: 9, regrowMin: 15, stationBonus: 10 },
+  test: { on: !/mode=jiaoxi/.test(location.search), spacing: 300, count: 6 }, // 測試版：大關卡從近到遠，每 300 公尺一關（1～3 關 A 區、4～6 關 B 區）
+};
+const COLORS = ['#FF7A7A','#FF9F43','#F7C948','#7ED957','#3CC6A8','#4AB3F4','#5B8DEF','#9B7CF2','#E57ADB','#FF6F91','#C98B5C','#8BC34A','#00BCD4','#3F51B5','#E91E63','#FF5722','#795548','#607D8B','#26A69A','#AB47BC'];
+const T = {
+  zh: { demo:'示範模式：點地圖讓車廂走過去', gpsMode:'GPS 模式：跟著你走', gps:'📍 改用 GPS', back:'🧪 回示範模式', pin:'📌 座標', toJx:'🏯 切到礁溪正式版', toTest:'🧪 切到附近測試版', seeds:'光的種子', arrive:'🚉 到站了！打卡', name:'暱稱', group:'組別（車廂）', go:'出發！', note:'資料只存在這支手機，不會上傳。', needName:'請輸入暱稱', far:'再走近一點才採得到', got:'採到光的種子', gold:'金色光的種子！', welcome:'歡迎回來' },
+  ja: { demo:'デモ：地図をタップして移動', gpsMode:'GPS モード', gps:'📍 GPS を使う', back:'🧪 デモに戻る', pin:'📌 座標', toJx:'🏯 礁渓本番へ', toTest:'🧪 近くでテスト', seeds:'光の種', arrive:'🚉 到着！チェックイン', name:'ニックネーム', group:'グループ（車両）', go:'出発！', note:'データはこの端末にだけ保存されます。', needName:'ニックネームを入力してください', far:'もう少し近づいてください', got:'光の種をゲット', gold:'金色の光の種！', welcome:'おかえりなさい' },
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
+
+// ===== 存在這支手機 =====
+const KEY = 'lanyang3490-seeds-' + (CONFIG.test.on ? 'test' : 'jiaoxi');
+const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: false, gps: false, quiz: new Set(), qUsed: [], beaten: new Set(), monster: null, kills: 0, met: [], bossWon: [], bossWins: 0 };
+const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
+function save() {
+  S.dirty = true;
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, bossWon: S.bossWon, bossWins: S.bossWins, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+    stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
+}
+const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
+if (SAVED) {
+  S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
+  (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
+  if (CONFIG.test.on && (SAVED.v !== 3 || (SAVED.stations && SAVED.stations.length !== CONFIG.test.count))) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
+  if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
+}
+if (!S.profile) { try { const o = JSON.parse(localStorage.getItem('lanyang3490-seeds-' + (CONFIG.test.on ? 'jiaoxi' : 'test')) || 'null'); if (o?.profile) S.profile = o.profile; } catch (_) {} }
+
+// ===== 地圖 =====
+const map = L.map('map', { zoomControl: false, attributionControl: true, maxZoom: 21 }).setView(CONFIG.center, 17);
+// 底圖：OpenStreetMap 官方圖磚，免 API key
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 21, maxNativeZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+
+// ===== 2D 行走的木頭車廂 =====
+function carSVG(color) {
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><g class="flip"><ellipse cx="32" cy="60" rx="16" ry="3" fill="rgba(0,0,0,.18)"/>
+  <g class="legA"><path d="M22 46 L20 58 L25 58" stroke="#5B3E22" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g class="legB"><path d="M42 46 L40 58 L45 58" stroke="#5B3E22" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g class="body"><rect x="9" y="18" width="46" height="30" rx="5" fill="var(--wood)" stroke="var(--edge)" stroke-width="2"/>
+   <rect x="6" y="13" width="52" height="8" rx="3" fill="${color}" stroke="var(--edge)" stroke-width="1.5"/>
+   <rect x="14" y="24" width="10" height="9" rx="1.5" fill="var(--lamp)" stroke="var(--deep)" stroke-width="1"/><rect x="27" y="24" width="10" height="9" rx="1.5" fill="var(--lamp)" stroke="var(--deep)" stroke-width="1"/><rect x="40" y="24" width="10" height="9" rx="1.5" fill="var(--lamp)" stroke="var(--deep)" stroke-width="1"/>
+   <circle cx="46" cy="40" r="2" fill="var(--deep)"/><circle cx="52" cy="40" r="2" fill="var(--deep)"/><path d="M44 44 q4 3 8 0" stroke="var(--deep)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+   <circle cx="42" cy="43" r="2" fill="#FFB3A1" opacity=".8"/></g></g></svg>`;
+}
+function walker(at, color, cls = '') {
+  const icon = L.divIcon({ className: cls, html: '<div class="car-ic idle">' + carSVG(color) + '</div>', iconSize: [64, 64], iconAnchor: [32, 58] });
+  const m = L.marker(at, { icon, interactive: false, keyboard: false }).addTo(map);
+  return { m, pos: L.latLng(at), tgt: null, el: () => m.getElement()?.querySelector('.car-ic'), speed: CONFIG.walkSpeedDemo };
+}
+let me, mates = [], range;
+const trail = L.polyline([], { className: 'trail', interactive: false }).addTo(map); let lastTrail = null;
+function makeWalkers() {
+  const c = COLORS[(S.profile.group - 1) % COLORS.length];
+  me = walker(CONFIG.center, c); me.m.setZIndexOffset(1000);
+  // 採集範圍：車廂外面一圈，圈內發光的種子都採得到
+  range = L.circle(CONFIG.center, { radius: CONFIG.seeds.pickRadius, className: 'range', interactive: false }).addTo(map);
+  mates = [1, 2, 3].map(i => Object.assign(walker([CONFIG.center[0] - 0.0001 * i, CONFIG.center[1]], c, 'mate'), { off: [Math.cos(i * 1.9) * 0.00008, Math.sin(i * 1.9) * 0.0001], lag: 0.6 + i * 0.35 }));
+}
+function step(w, dt) {
+  const el = w.el(); if (!el) return;
+  if (!w.tgt) { el.classList.remove('walk'); el.classList.add('idle'); return; }
+  const d = w.pos.distanceTo(w.tgt);
+  if (d < 1) { w.pos = w.tgt; w.tgt = null; w.m.setLatLng(w.pos); return; }
+  const k = Math.min(1, (w.speed * dt) / d), dLng = w.tgt.lng - w.pos.lng;
+  w.pos = L.latLng(w.pos.lat + (w.tgt.lat - w.pos.lat) * k, w.pos.lng + dLng * k);
+  w.m.setLatLng(w.pos); el.classList.remove('idle'); el.classList.add('walk');
+  if (Math.abs(dLng) > 1e-7) el.classList.toggle('left', dLng < 0);
+}
+
+// ===== 上下半場與關卡狀態 =====
+const placed = () => CONFIG.stations.filter(s => s.at);
+function half() { const q = location.search.match(/half=(1|2)/); if (q) return +q[1]; return Date.now() < Date.parse(CONFIG.half2At) ? 1 : 2; }
+function myZone(g = S.profile?.group || 1) { const first = g <= 10 ? 'A' : 'B'; return half() === 1 ? first : (first === 'A' ? 'B' : 'A'); }
+const isOpen = s => s.zone === myZone();
+S.status = {}; // 關主回報的隊伍數 { 站號: 數量 }
+const stCount = s => S.status[s.id] ?? null;
+const isFull = s => (stCount(s) ?? 0) >= CONFIG.stationCap;
+function stState(s, ja = S.profile?.lang === 'ja') {
+  if (!s.at) return { k: 'tbd', t: ja ? '場所未定' : '地點待定' };
+  if (S.done.has(s.id)) return { k: 'done', t: ja ? '完了' : '已完成' };
+  if (!isOpen(s)) return { k: 'locked', t: half() === 1 ? (ja ? '後半に開放' : '下半場開放') : (ja ? '前半のみ' : '上半場已結束') };
+  const c = stCount(s); if (c == null) return { k: 'open', t: ja ? '開放中' : '開放中' };
+  if (c >= CONFIG.stationCap) return { k: 'full', t: ja ? '満員' : '已滿' };
+  return { k: c ? 'one' : 'free', t: c ? (ja ? `あと${CONFIG.stationCap - c}組` : `剩 ${CONFIG.stationCap - c} 隊`) : (ja ? '空いてる' : '有空位') };
+}
+const LIGHT = { free: '🟢', one: '🟡', full: '🔴', locked: '🔒', done: '✅', open: '⭕', tbd: '❔' };
+
+// ===== 站牌 =====
+const stMarks = {}; let stLayers = [];
+function stIcon(s) {
+  const st = stState(s), nx = nextStation(), cls = st.k === 'done' ? 'done' : st.k === 'locked' ? 'locked' : nx && nx.id === s.id ? 'next' : '';
+  const light = ['free', 'one', 'full', 'locked'].includes(st.k) ? `<span class="light ${st.k}">${LIGHT[st.k]} ${st.t}</span>` : '';
+  return L.divIcon({ className: '', html: `<div class="sign"><div class="st-ic ${cls}"><span class="no">${S.done.has(s.id) ? '✓' : s.id}</span>${esc(S.profile?.lang === 'ja' ? s.ja : s.name)}${light}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+}
+function drawStations() {
+  stLayers.forEach(l => map.removeLayer(l)); stLayers = [];
+  placed().forEach(s => { stMarks[s.id] = L.marker(s.at, { icon: stIcon(s), zIndexOffset: 500 }).addTo(map);
+    stLayers.push(stMarks[s.id], L.circle(s.at, { radius: CONFIG.arriveRadius, color: '#FF8A65', weight: 2, dashArray: '4 6', fillColor: '#FFE3D6', fillOpacity: .25, interactive: false }).addTo(map)); });
+  stLayers.push(L.marker(CONFIG.hotel.at, { icon: L.divIcon({ className: '', html: '<div class="sign"><div class="st-ic home"><span class="no">🎫</span>' + esc(S.profile?.lang === 'ja' ? CONFIG.hotel.ja : CONFIG.hotel.name) + '</div><div class="post"></div><div class="foot"></div></div>', iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(map));
+}
+const refreshSt = () => CONFIG.stations.forEach(s => stMarks[s.id] && stMarks[s.id].setIcon(stIcon(s)));
+
+// ===== 光的種子 =====
+function hash(a, b, c) { let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+const SEED_SVG = (gold) => `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 30 C9 30 7 22 11 17 C14 13 17 10 17 10 C17 10 20 13 23 17 C27 22 25 30 17 30 Z" fill="${gold ? '#FFB300' : '#FFE066'}" stroke="${gold ? '#C77800' : '#E0A020'}" stroke-width="2"/><path d="M17 10 C17 6 20 3 24 3 C24 7 21 10 17 10 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="14" cy="21" r="1.5" fill="#7A4B2A"/><circle cx="20" cy="21" r="1.5" fill="#7A4B2A"/><path d="M15 25 q2 1.6 4 0" stroke="#7A4B2A" stroke-width="1.3" fill="none" stroke-linecap="round"/>${gold ? '<path d="M5 8 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z M29 20 l1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1z" fill="#FFF3B0"/>' : ''}</svg>`;
+const seedMarks = new Map();
+function seedsAround() {
+  // 格子用固定的經緯度大小（不隨目前緯度變），種子位置才不會跟著人移動而偏掉
+  const C = CONFIG.seeds, p = me.pos, mLat = 1 / 111320, mLng = mLat;
+  const cy = Math.floor(p.lat / (C.cell * mLat)), cx = Math.floor(p.lng / (C.cell * mLng)), span = Math.ceil(C.showRadius / C.cell);
+  const bucket = Math.floor(Date.now() / (C.regrowMin * 60000)), want = new Map();
+  for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
+    if (hash(x, y, bucket) > C.chance) continue;
+    const id = `${x}_${y}_${bucket}`; if (S.picked.has(id)) continue;
+    const at = L.latLng((y + 0.15 + 0.7 * hash(x, y, 7)) * C.cell * mLat, (x + 0.15 + 0.7 * hash(y, x, 9)) * C.cell * mLng);
+    const d = p.distanceTo(at); if (d > C.showRadius + 10) continue;
+    want.set(id, { at, d, gold: hash(x, y, bucket + 3) < 1 / C.goldEvery });
   }
-  if (s.getLastColumn() < HEAD.length) s.getRange(1, 1, 1, HEAD.length).setValues([HEAD]); // 舊表格補上新欄位
-  return s;
+  seedMarks.forEach((m, id) => { if (!want.has(id)) { map.removeLayer(m); seedMarks.delete(id); } });
+  want.forEach((v, id) => {
+    let m = seedMarks.get(id);
+    if (!m) { m = L.marker(v.at, { icon: L.divIcon({ className: '', html: `<div class="seed${v.gold ? ' gold' : ''}">${SEED_SVG(v.gold)}</div>`, iconSize: [40, 40], iconAnchor: [20, 34] }) }).addTo(map);
+      m.on('click', () => pick(id, m, v.gold)); seedMarks.set(id, m); }
+    m.getElement()?.querySelector('.seed')?.classList.toggle('far', p.distanceTo(m.getLatLng()) > CONFIG.seeds.pickRadius);
+  });
+}
+function pick(id, m, gold) {
+  const d = me.pos.distanceTo(m.getLatLng());
+  if (d > CONFIG.seeds.pickRadius) { seedsAround(); return toast(S.profile.lang === 'ja' ? `あと ${Math.ceil(d - CONFIG.seeds.pickRadius)} m！円の中に入れてね` : `還差 ${Math.ceil(d - CONFIG.seeds.pickRadius)} 公尺，走到圈圈裡就能採`); }
+  const n = gold ? 5 : 1; S.picked.add(id); addSeeds(n, m.getElement()); map.removeLayer(m); seedMarks.delete(id);
+}
+const CHEER = {
+  zh: ['3490 歡迎你！', '歡迎來到蘭陽！', '謝謝你找到我～', '一起看見每道光！', '扶青第 37 站，出發！', '你就是那道光 ✨', '礁溪歡迎你！'],
+  ja: ['3490へようこそ！', '蘭陽へようこそ！', '見つけてくれてありがとう！', 'すべての光を見つけよう！', '第37駅、出発進行！', 'あなたこそ光 ✨', '礁渓へようこそ！'],
+};
+function addSeeds(n, fromEl, custom) {
+  S.seeds += n; save();
+  const a = fromEl?.getBoundingClientRect();
+  if (!a) return bumpHud();
+  const ja = S.profile?.lang === 'ja', list = CHEER[ja ? 'ja' : 'zh'];
+  const msg = n >= 10 ? (ja ? '到着おめでとう！3490へようこそ！' : '到站成功！3490 歡迎你！') : n >= 5 ? (ja ? '金色の光！3490へようこそ！' : '好亮！3490 歡迎你！') : list[Math.floor(Math.random() * list.length)];
+  const say = custom || msg;
+  const f = document.createElement('div'); f.className = 'dance';
+  f.innerHTML = `<div class="jig">${SEED_SVG(n > 1)}</div><div class="say">${esc(say)}</div><div class="plus">+${n}</div>`;
+  const x0 = a.left + a.width / 2 - 20, y0 = a.top + a.height / 2 - 20;
+  f.style.transform = `translate(${x0}px,${y0}px) scale(1)`; document.body.appendChild(f);
+  const cx = innerWidth / 2 - 20, cy = innerHeight * 0.42 - 20;
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${cx}px,${cy}px) scale(3)`; }));
+  setTimeout(() => f.classList.add('on'), 550);
+  setTimeout(() => { const b = $('hud').getBoundingClientRect(); f.classList.remove('on'); f.style.transition = 'transform .6s cubic-bezier(.5,-0.3,.7,1),opacity .6s';
+    f.style.transform = `translate(${b.left + 8}px,${b.top + 6}px) scale(.7)`; f.style.opacity = '.4'; }, 1750);
+  setTimeout(() => { f.remove(); bumpHud(); }, 2350);
+}
+function bumpHud() { $('seedN').textContent = S.seeds; const h = $('hud'); h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); }
+
+// ===== 小關卡題庫（中／日）：q=題目 o=選項 a=正確選項 e=解說；選項是字串時中日共用 =====
+const QUIZ = [
+  { q: ['礁溪最有名的是什麼？', '礁渓で一番有名なものは？'], o: [['溫泉', '温泉'], ['雪景', '雪景色'], ['沙漠', '砂漠']], a: 0, e: ['礁溪是少見的平地溫泉。', '礁渓は珍しい平地の温泉地です。'] },
+  { q: ['礁溪溫泉被稱為「美人湯」，泉質是？', '「美人の湯」と呼ばれる礁渓温泉の泉質は？'], o: [['碳酸氫鈉泉', '炭酸水素ナトリウム泉'], ['硫磺泉', '硫黄泉'], ['鐵泉', '鉄泉']], a: 0, e: ['無色無味，泡完皮膚滑滑的。', '無色無臭で、肌がすべすべになります。'] },
+  { q: ['泡溫泉前應該先做什麼？', '温泉に入る前にすることは？'], o: [['把身體洗乾淨', '体を洗う'], ['喝一杯酒', 'お酒を飲む'], ['跑步', '走る']], a: 0, e: ['先洗乾淨再入池，是台日共通的禮儀。', '体を洗ってから入るのが台湾と日本共通のマナーです。'] },
+  { q: ['宜蘭的舊名「噶瑪蘭」來自？', '宜蘭の旧名「カバラン（噶瑪蘭）」の由来は？'], o: [['原住民族的名字', '先住民族の名前'], ['一種花', '花の名前'], ['一條河', '川の名前']], a: 0, e: ['來自噶瑪蘭族。', 'カバラン族に由来します。'] },
+  { q: ['宜蘭外海那座像烏龜的島叫什麼？', '宜蘭の沖にある亀の形の島は？'], o: [['龜山島', '亀山島'], ['綠島', '緑島'], ['蘭嶼', '蘭嶼']], a: 0, e: ['從礁溪、頭城海邊就看得到。', '礁渓や頭城の海辺から見えます。'] },
+  { q: ['宜蘭有名的蔥產自哪裡？', '宜蘭の有名なネギの産地は？'], o: [['三星', '三星'], ['礁溪', '礁渓'], ['頭城', '頭城']], a: 0, e: ['三星蔥又香又嫩。', '三星ネギは香りがよく柔らかいです。'] },
+  { q: ['從台北走國道5號到宜蘭，會經過哪條長隧道？', '台北から国道5号で宜蘭へ行くとき通る長いトンネルは？'], o: [['雪山隧道', '雪山トンネル'], ['玉山隧道', '玉山トンネル'], ['阿里山隧道', '阿里山トンネル']], a: 0, e: ['雪山隧道全長約 12.9 公里。', '雪山トンネルは全長約 12.9 km です。'] },
+  { q: ['宜蘭國際童玩藝術節在哪裡舉辦？', '宜蘭国際童玩芸術祭の会場は？'], o: [['冬山河親水公園', '冬山河親水公園'], ['礁溪溫泉公園', '礁渓温泉公園'], ['羅東夜市', '羅東夜市']], a: 0, e: ['夏天的玩水盛會。', '夏の水遊びの一大イベントです。'] },
+  { q: ['礁溪協天廟主要供奉哪一位？', '礁渓協天廟に主に祀られているのは？'], o: [['關聖帝君', '関聖帝君（関羽）'], ['媽祖', '媽祖'], ['土地公', '土地公']], a: 0, e: ['協天廟主祀關聖帝君。', '協天廟の主神は関聖帝君です。'] },
+  { q: ['宜蘭名產「牛舌餅」的形狀像什麼？', '宜蘭名物「牛舌餅」の形は何に似ている？'], o: [['牛的舌頭', '牛の舌'], ['月亮', '月'], ['星星', '星']], a: 0, e: ['長長扁扁，就像牛舌頭。', '細長く平たい形が牛の舌に似ています。'] },
+  { q: ['宜蘭位在台灣的哪一邊？', '宜蘭は台湾のどのあたり？'], o: [['東北部', '北東部'], ['西南部', '南西部'], ['正中央', '中央']], a: 0, e: ['宜蘭在台灣東北部的蘭陽平原。', '宜蘭は台湾北東部の蘭陽平原にあります。'] },
+  { q: ['扶輪社（Rotary）創立於哪一年？', 'ロータリークラブが創立されたのは？'], o: ['1905', '1950', '1968'], a: 0, e: ['1905 年創立於美國芝加哥。', '1905 年、アメリカ・シカゴで創立。'] },
+  { q: ['扶輪社的創辦人是誰？', 'ロータリーの創始者は？'], o: [['保羅・哈理斯', 'ポール・ハリス'], ['愛迪生', 'エジソン'], ['林肯', 'リンカーン']], a: 0, e: ['Paul Harris，一位律師。', '弁護士のポール・ハリスです。'] },
+  { q: ['第一個扶輪青年服務團（Rotaract）成立於哪一年？', '最初のローターアクトクラブができたのは？'], o: ['1968', '1905', '2000'], a: 0, e: ['1968 年成立於美國。', '1968 年にアメリカで誕生しました。'] },
+  { q: ['Rotaract 這個字是由哪兩個字組成？', '「Rotaract」はどの2語の組み合わせ？'], o: ['Rotary + Action', 'Rotate + Act', 'Road + Track'], a: 0, e: ['扶輪＋行動。', 'ロータリー＋アクションです。'] },
+  { q: ['扶輪的座右銘「超我服務」英文是？', 'ロータリーのモットー「超我の奉仕」の英語は？'], o: ['Service Above Self', 'Time Is Money', 'Just Do It'], a: 0, e: ['Service Above Self。', 'Service Above Self です。'] },
+  { q: ['扶輪「四大考驗」的第一問是？', 'ロータリーの「四つのテスト」の最初の問いは？'], o: [['是否屬實', '真実かどうか'], ['是否賺錢', '儲かるかどうか'], ['是否好玩', '楽しいかどうか']], a: 0, e: ['第一問：是否屬實？', '一つ目は「真実かどうか」です。'] },
+  { q: ['扶輪的標誌是什麼形狀？', 'ロータリーのマークの形は？'], o: [['齒輪', '歯車'], ['火車頭', '機関車'], ['星星', '星']], a: 0, e: ['金色的齒輪。', '金色の歯車です。'] },
+  { q: ['「扶青」是哪個名稱的簡稱？', '「扶青」は何の略？'], o: [['扶輪青年服務團', 'ローターアクトクラブ'], ['扶輪青年旅行團', 'ロータリー青年旅行団'], ['扶手青年會', '手すり青年会']], a: 0, e: ['扶青＝扶輪青年服務團（Rotaract）。', '扶青＝ローターアクトクラブのことです。'] },
+  { q: ['這次年會「蘭陽停靠站」是扶青第幾站？', '今回の年次大会「蘭陽停靠站」はローターアクトの第何駅？'], o: ['37', '30', '3490'], a: 0, e: ['扶青第 37 站，看見每道光！', '第 37 駅、すべての光を見つけよう！'] },
+  { q: ['我們這列火車的車次（地區編號）是？', '私たちの列車番号（地区番号）は？'], o: ['3490', '2700', '1968'], a: 0, e: ['國際扶輪 3490 地區。', '国際ロータリー第 3490 地区です。'] },
+  { q: ['一起來交流的日本扶青夥伴來自哪個地區？', '一緒に交流する日本のローターアクターはどの地区？'], o: ['2700', '3490', '1905'], a: 0, e: ['歡迎 2700 地區的朋友！', '2700 地区の皆さん、ようこそ！'] },
+  { q: ['日文「ありがとう」是什麼意思？', '中国語の「謝謝（シエシエ）」の意味は？'], o: [['謝謝', 'ありがとう'], ['你好', 'こんにちは'], ['再見', 'さようなら']], a: 0, e: ['謝謝＝ありがとう。', '謝謝＝ありがとう。'] },
+  { q: ['日文「おいしい」是什麼意思？', '中国語の「好吃（ハオチー）」の意味は？'], o: [['好吃', 'おいしい'], ['好熱', '暑い'], ['好累', '疲れた']], a: 0, e: ['好吃＝おいしい。', '好吃＝おいしい。'] },
+  { q: ['車站的「月台」，日文叫什麼？', '中国語の「月台」は日本語で？'], o: ['ホーム', '切符', '改札'], a: 0, e: ['月台＝ホーム；車票＝切符；剪票口＝改札。', '月台＝ホーム、車票＝切符、剪票口＝改札。'] },
+  { q: ['台灣最高的山是？', '台湾で一番高い山は？'], o: [['玉山', '玉山'], ['雪山', '雪山'], ['合歡山', '合歓山']], a: 0, e: ['玉山約 3,952 公尺，比富士山還高。', '玉山は約 3,952 m で富士山より高いです。'] },
+  { q: ['日本最高的山是？', '日本で一番高い山は？'], o: [['富士山', '富士山'], ['阿蘇山', '阿蘇山'], ['高尾山', '高尾山']], a: 0, e: ['富士山約 3,776 公尺。', '富士山は約 3,776 m です。'] },
+  { q: ['珍珠奶茶起源於哪裡？', 'タピオカミルクティー発祥の地は？'], o: [['台灣', '台湾'], ['日本', '日本'], ['美國', 'アメリカ']], a: 0, e: ['台灣之光！', '台湾生まれです！'] },
+  { q: ['日本的貨幣單位是？', '日本の通貨単位は？'], o: [['日圓', '円'], ['新台幣', '台湾ドル'], ['美元', '米ドル']], a: 0, e: ['日本用日圓，台灣用新台幣。', '日本は円、台湾は台湾ドルです。'] },
+  { q: ['「7-ELEVEN」這個名字原本的意思是？', '「セブン-イレブン」の名前の由来は？'], o: [['早上7點營業到晚上11點', '朝7時から夜11時まで営業'], ['7樓11號', '7階11号室'], ['7個人開了11天', '7人で11日間営業']], a: 0, e: ['以前的營業時間是 7 點到 11 點。', '昔の営業時間が 7 時〜23 時だったからです。'] },
+  { q: ['一般說彩虹有幾種顏色？', '虹は一般に何色と言われる？'], o: ['7', '5', '10'], a: 0, e: ['紅橙黃綠藍靛紫。', '赤・橙・黄・緑・青・藍・紫の7色。'] },
+  { q: ['光一秒鐘大約可以繞地球幾圈？', '光は1秒で地球を約何周できる？'], o: [['約 7 圈半', '約 7 周半'], ['1 圈', '1 周'], ['100 圈', '100 周']], a: 0, e: ['光速約每秒 30 萬公里。', '光の速さは秒速約 30 万 km です。'] },
+  { q: ['夏天夜晚會自己發光的小昆蟲是？', '夏の夜に自分で光る小さな虫は？'], o: [['螢火蟲', 'ホタル'], ['蜜蜂', 'ミツバチ'], ['蝴蝶', 'チョウ']], a: 0, e: ['螢火蟲用光來找同伴。', 'ホタルは光で仲間を探します。'] },
+  { q: ['植物用光把水和二氧化碳變成養分，叫做？', '植物が光で水と二酸化炭素から栄養を作ることを？'], o: [['光合作用', '光合成'], ['蒸發作用', '蒸発'], ['呼吸作用', '呼吸']], a: 0, e: ['光的種子也靠光長大！', '光の種も光で育ちます！'] },
+];
+
+// ===== 小關卡：隨機散布在地圖上（不靠外部資料，每支手機看到的位置都一樣） =====
+const POI = { radius: CONFIG.test.on ? 2300 : 1800, cell: 200, chance: 0.55, quizRadius: 30, correct: 5, wrong: 1 };
+const POI_NAMES = [['螢火', 'ホタル'], ['星光', 'ほしぞら'], ['彩虹', 'にじ'], ['月光', 'つきあかり'], ['晨曦', 'あさひ'], ['燈籠', 'ちょうちん'], ['湯煙', 'ゆけむり'], ['蔥花', 'ねぎ'], ['龜山', 'かめやま'], ['蘭陽', 'らんよう'], ['金棗', 'きんかん'], ['微光', 'ひかり']];
+let pois = [], poiCenter = null;
+const poiMarks = new Map();
+function makePois(center) {
+  const mLat = 1 / 111320, R = POI.radius, cy = Math.floor(center.lat / (POI.cell * mLat)), cx = Math.floor(center.lng / (POI.cell * mLat)), span = Math.ceil(R / POI.cell) + 1, list = [];
+  for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
+    if (hash(x, y, 4242) > POI.chance) continue;
+    const at = L.latLng((y + 0.2 + 0.6 * hash(x, y, 51)) * POI.cell * mLat, (x + 0.2 + 0.6 * hash(y, x, 77)) * POI.cell * mLat);
+    if (center.distanceTo(at) > R) continue;
+    if (placed().some(s => at.distanceTo(s.at) < 80) || at.distanceTo(CONFIG.hotel.at) < 60) continue; // 不跟大關卡、起點擠在一起
+    const nm = POI_NAMES[Math.floor(hash(x, y, 99) * POI_NAMES.length)], no = 1 + Math.floor(hash(y, x, 13) * 99);
+    list.push({ id: `q${x}_${y}`, name: `${nm[0]}小站 ${no}`, ja: `${nm[1]}駅 ${no}`, at: [at.lat, at.lng] });
+  }
+  pois = list; poiCenter = center;
+  const keep = new Set(list.map(p => p.id));
+  poiMarks.forEach((m, id) => { if (!keep.has(id)) { map.removeLayer(m); poiMarks.delete(id); } });
+}
+const poiBig = () => map.getZoom() >= 17;
+function poiIcon(p) {
+  if (!poiBig()) return L.divIcon({ className: '', html: `<div class="poi-dot${S.quiz.has(p.id) ? ' done' : ''}">${S.quiz.has(p.id) ? '★' : '?'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+  const done = S.quiz.has(p.id), nm = poiName(p), label = nm.length > 10 ? nm.slice(0, 10) + '…' : nm;
+  return L.divIcon({ className: '', html: `<div class="sign poi-sign"><div class="st-ic mini${done ? ' done' : ''}"><span class="no">${done ? '★' : '?'}</span>${esc(label)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+}
+function poisAround() {
+  if (!poiCenter) makePois(L.latLng(CONFIG.center));
+  else if (me.pos.distanceTo(poiCenter) > POI.radius - 600) makePois(me.pos);
+  let near = null, nd = Infinity;
+  for (const p of pois) {
+    const d = me.pos.distanceTo(p.at); let m = poiMarks.get(p.id);
+    if (!m) { m = L.marker(p.at, { icon: poiIcon(p), zIndexOffset: 300 }).addTo(map); m.on('click', () => openQuiz(p)); m._big = poiBig(); poiMarks.set(p.id, m); }
+    else if (m._big !== poiBig()) { m._big = poiBig(); m.setIcon(poiIcon(p)); }
+    if (!S.quiz.has(p.id) && d <= POI.quizRadius && d < nd) { near = p; nd = d; }
+  }
+  quizNear = near;
+  const b = $('quizBtn'), show = !!near && !$('arriveBtn').classList.contains('on') && !$('fightBtn').classList.contains('on');
+  b.classList.toggle('on', show);
+  if (show) b.textContent = `❓ ${poiName(near)}：${S.profile.lang === 'ja' ? 'クイズ' : '答題'}`;
+}
+let quizNear = null;
+const poiName = p => S.profile.lang === 'ja' ? p.ja : p.name;
+const L2 = (v, i) => Array.isArray(v) ? v[i] : v;
+// ===== 分工答題：每支手機只看到一部分，要問隊友才答得出來 =====
+function hstr(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+const natOf = (p = S.profile) => p.nat || (p.lang === 'ja' ? 'jp' : 'tw');
+// 日本夥伴：題目＋關鍵提示；台灣夥伴依暱稱隨機分兩半：題目手機／選項手機
+function quizRole() { if (natOf() === 'jp') return 'h'; return hstr(S.profile.name + '|' + S.profile.group) < 0.5 ? 'q' : 'o'; }
+const HELP_SEC = 60, HELP_PTS = 2;
+// ===== 召集隊友：按一下，同組開著網頁的手機約 10 秒內會跳出通知 =====
+const callSent = new Set(), callSeen = new Set(); let callPin = null;
+function sendCall(p) {
+  const ja = S.profile.lang === 'ja', cb = $('callB');
+  callSent.add(p.id); if (cb) { cb.disabled = true; cb.textContent = ja ? '📣 呼びました ✓' : '📣 已召集 ✓'; }
+  if (!CONFIG.backend) return toast(ja ? 'デモ：後台を設定すると仲間に届きます' : '示範模式：設定後台後，隊友才會收到');
+  try { navigator.sendBeacon(CONFIG.backend, new Blob([JSON.stringify({ type: 'call', mode: MODE_NAME, g: S.profile.group, id: uid(), name: S.profile.name, poi: p.id, zh: p.name, ja: p.ja, at: p.at })], { type: 'text/plain' })); } catch (_) {}
+  toast(ja ? '仲間に知らせました！' : '已通知同組隊友！');
+}
+async function pollCalls() {
+  if (!CONFIG.backend || !S.profile || document.hidden) return;
+  try { const r = await fetch(`${CONFIG.backend}?mode=${MODE_NAME}&call=1&g=${S.profile.group}&t=${Date.now()}`); const j = await r.json();
+    (j.calls || []).forEach(showCall); } catch (_) {}
+}
+function showCall(c) {
+  const key = c.id + c.poi + c.t;
+  if (callSeen.has(key) || c.id === uid() || S.quiz.has(c.poi) || Date.now() - c.t > 180000) return;
+  callSeen.add(key);
+  const ja = S.profile.lang === 'ja', at = L.latLng(c.at), d = Math.round(me.pos.distanceTo(at)), el = $('callBar');
+  el.innerHTML = `<b>📣 ${ja ? `${esc(c.name)} さんが「${esc(c.ja)}」で待っています！` : `${esc(c.name)} 在「${esc(c.zh)}」等你們答題！`}</b>
+    <p>${ja ? `ここから約 ${d} m・一緒にクイズに答えよう` : `離你約 ${d} 公尺・快過去一起答題`}</p>
+    <div class="row"><button class="btn" id="callGo">📍 ${ja ? '場所を見る' : '看位置'}</button><button class="btn alt" id="callX">✕</button></div>`;
+  el.classList.add('on'); navigator.vibrate?.([120, 80, 120]);
+  clearTimeout(showCall.h); showCall.h = setTimeout(() => el.classList.remove('on'), 20000);
+  $('callX').onclick = () => el.classList.remove('on');
+  $('callGo').onclick = () => { el.classList.remove('on'); if (callPin) map.removeLayer(callPin);
+    callPin = L.marker(at, { zIndexOffset: 1000, icon: L.divIcon({ className: '', html: '<div class="call-pulse"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
+    setTimeout(() => { if (callPin) { map.removeLayer(callPin); callPin = null; } }, 60000);
+    document.querySelector('nav button[data-v="map"]').click(); S.viewAll = true; setModeText(); map.setView(at, 18); };
+}
+setInterval(pollCalls, 10000);
+function openQuiz(p) {
+  const ja = S.profile.lang === 'ja', li = ja ? 1 : 0;
+  if (S.quiz.has(p.id)) return sheet(`<h3>✨ ${esc(poiName(p))}</h3><p>${ja ? 'この小関門はクリア済みです。' : '這個小關卡已經答過囉！'}</p><button class="btn big" id="okB">OK</button>`) || ($('okB').onclick = closeSheet);
+  if (me.pos.distanceTo(p.at) > POI.quizRadius) return toast(ja ? `あと ${Math.round(me.pos.distanceTo(p.at) - POI.quizRadius)} m 近づいて！` : `再走近 ${Math.round(me.pos.distanceTo(p.at) - POI.quizRadius)} 公尺就能答題`);
+  // 同一個小關卡，全組手機出同一題、選項順序也一樣（A/B/C 才對得起來）
+  const qi = Math.floor(hstr(p.id + '#q') * QUIZ.length), Q = QUIZ[qi];
+  const order = Q.o.map((_, i) => i).sort((a, b) => hstr(p.id + a) - hstr(p.id + b));
+  const LT = 'ABCDE', role = quizRole();
+  let helped = false;
+  const draw = () => {
+    const showQ = helped || role !== 'o', showO = helped || role === 'o';
+    const roleTxt = helped ? (ja ? '🆘 救援モード：全部見えます（正解 +2）' : '🆘 求救模式：全部看得到（答對 +2）')
+      : role === 'q' ? (ja ? '📜 あなたは「問題係」：選択肢は仲間のスマホに！問題を読んであげよう' : '📜 你是「題目手機」：選項在隊友手機上，把題目念給大家聽！')
+      : role === 'o' ? (ja ? '🔤 あなたは「選択肢係」：問題は仲間のスマホに！聞いてみよう' : '🔤 你是「選項手機」：題目在隊友手機上，問問看題目是什麼！')
+      : (ja ? '💡 あなたは「ヒント係」：ヒントは日本の仲間だけに見えます。台湾の仲間に伝えよう！' : '💡 你是「提示手機」：只有你看得到提示，告訴台灣夥伴吧！');
+    sheet(`<p class="qtag" style="--c:#8B6CEF">✨ ${esc(poiName(p))}・${ja ? '小関門（チーム問題）' : '小關卡（分工答題）'}</p>
+      <div class="role">${roleTxt}</div>
+      <h3>${showQ ? esc(Q.q[li]) : (ja ? '🙈 問題は仲間のスマホに表示されています' : '🙈 題目在隊友的手機上')}</h3>
+      ${role === 'h' && !helped ? `<div class="hint">💡 ${esc(Q.e[1])}${ja ? '' : `<br><small>${esc(Q.e[0])}</small>`}</div>` : ''}
+      <div class="opts">${order.map((i, k) => `<button class="opt" data-i="${i}"><span class="lt">${LT[k]}</span>${showO ? esc(L2(Q.o[i], li)) : '？？？'}</button>`).join('')}</div>
+      <div id="qRes"></div>
+      <button class="btn big" id="callB" style="margin-top:8px;background:#6A3FC9;box-shadow:0 4px 0 #4B2A96">📣 ${ja ? '仲間を呼ぶ' : '召集隊友'}</button>
+      ${helped ? '' : `<button class="btn alt big" id="helpB" disabled style="margin-top:8px">🆘 ${ja ? '救援' : '求救'}（<span id="helpS">${HELP_SEC}</span>s）</button>`}`);
+    if (callSent.has(p.id)) { const cb = $('callB'); cb.disabled = true; cb.textContent = ja ? '📣 呼びました ✓' : '📣 已召集 ✓'; }
+    $('callB').onclick = () => sendCall(p);
+    document.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b));
+    if (!helped) { const t0 = Date.now(), tick = setInterval(() => { const el = $('helpS'); if (!el) return clearInterval(tick); const left = HELP_SEC - Math.floor((Date.now() - t0) / 1000);
+      if (left <= 0) { clearInterval(tick); const hb = $('helpB'); hb.disabled = false; hb.innerHTML = `🆘 ${ja ? '救援：全部見る（正解 +2）' : '求救：看完整題目（答對只拿 +2）'}`; hb.onclick = () => { helped = true; draw(); }; } else el.textContent = left; }, 500); }
+  };
+  const answer = b => {
+    const ok = +b.dataset.i === Q.a, n = ok ? (helped ? HELP_PTS : POI.correct) : POI.wrong;
+    document.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (+x.dataset.i === Q.a) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong'); $('helpB')?.remove(); $('callB')?.remove();
+    S.quiz.add(p.id); S.qUsed = [...S.qUsed, qi].slice(-(QUIZ.length - 3)); addSeeds(n, b); save();
+    poiMarks.get(p.id)?.setIcon(poiIcon(p));
+    $('qRes').innerHTML = `<p><b>${ok ? (ja ? '正解！チームワーク最高！' : '答對了！團隊合作成功！') : (ja ? '残念！' : '答錯了～')}</b>${ja ? '光の種' : '光的種子'} +${n}</p><p>${esc(Q.q[li])}<br>${esc(Q.e[li])}</p><button class="btn big" id="okB">${ja ? '次へ' : '繼續出發'}</button>`;
+    $('okB').onclick = closeSheet;
+  };
+  draw();
+}
+$('quizBtn').onclick = () => quizNear && openQuiz(quizNear);
+
+// ===== 怪物：每走 300 公尺，地圖上出現一隻；30 公尺內可以對決 =====
+// 怪物固定散布在地圖上：大約每 50 公尺一隻，打倒後 15 分鐘會再長出來
+const MON = { cell: 50, chance: 0.8, showRadius: 120, fightRadius: 20, win: 8, lose: 1, ult: 5, regrowMin: 15 };
+const MONSTERS = [
+  { id: 'negi', zh: '蔥蔥怪', ja: 'ネギネギ', hp: 14, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="15" ry="3" fill="rgba(0,0,0,.15)"/><path d="M26 30 C22 10 18 6 16 2 C22 6 27 14 29 28Z M32 28 C31 12 32 6 33 1 C35 8 35 16 35 28Z M38 30 C41 14 46 8 50 4 C47 12 42 20 40 31Z" fill="#5CC86F" stroke="#2F8F45" stroke-width="1.5"/><path d="M18 40 C18 30 24 26 32 26 C40 26 46 30 46 40 C46 52 40 58 32 58 C24 58 18 52 18 40Z" fill="#F7F7EE" stroke="#9BBF7A" stroke-width="2"/><path d="M24 54 l-2 4 M32 57 v4 M40 54 l2 4" stroke="#C9B58A" stroke-width="1.5" stroke-linecap="round"/><circle cx="27" cy="40" r="2.4" fill="#3B3350"/><circle cx="37" cy="40" r="2.4" fill="#3B3350"/><path d="M28 47 q4 3 8 0" stroke="#3B3350" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M23 35 l5 2 M41 35 l-5 2" stroke="#3B3350" stroke-width="1.6" stroke-linecap="round"/><circle cx="23" cy="45" r="2.2" fill="#FFB3A1" opacity=".7"/><circle cx="41" cy="45" r="2.2" fill="#FFB3A1" opacity=".7"/></svg>` },
+  { id: 'awa', zh: '溫泉泡泡怪', ja: '温泉アワアワ', hp: 12, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="15" ry="3" fill="rgba(0,0,0,.15)"/><path d="M22 12 q-3 -4 0 -8 M32 10 q-3 -4 0 -8 M42 12 q-3 -4 0 -8" stroke="#BFD9EE" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="32" cy="36" r="21" fill="#8FD3F7" stroke="#4A9FD6" stroke-width="2" opacity=".95"/><ellipse cx="24" cy="27" rx="6" ry="4" fill="#fff" opacity=".7" transform="rotate(-30 24 27)"/><circle cx="50" cy="20" r="4" fill="#BFE7FB" stroke="#4A9FD6" stroke-width="1.2"/><circle cx="13" cy="22" r="3" fill="#BFE7FB" stroke="#4A9FD6" stroke-width="1.2"/><circle cx="26" cy="38" r="2.4" fill="#244B6E"/><circle cx="38" cy="38" r="2.4" fill="#244B6E"/><ellipse cx="32" cy="46" rx="3.2" ry="2.6" fill="#244B6E"/><circle cx="21" cy="44" r="2.4" fill="#FFB3A1" opacity=".7"/><circle cx="43" cy="44" r="2.4" fill="#FFB3A1" opacity=".7"/></svg>` },
+  { id: 'kame', zh: '龜山島守護龜', ja: '亀山島まもりガメ', hp: 16, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="18" ry="3" fill="rgba(0,0,0,.15)"/><ellipse cx="14" cy="52" rx="5" ry="4" fill="#9FD18B" stroke="#4E8A3E" stroke-width="1.5"/><ellipse cx="46" cy="53" rx="5" ry="4" fill="#9FD18B" stroke="#4E8A3E" stroke-width="1.5"/><circle cx="53" cy="38" r="8" fill="#9FD18B" stroke="#4E8A3E" stroke-width="1.8"/><circle cx="55" cy="36" r="1.8" fill="#2B3A2B"/><path d="M53 42 q2 1.5 4 0" stroke="#2B3A2B" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M8 50 C8 34 18 22 31 22 C44 22 50 34 50 50Z" fill="#5FA55A" stroke="#2F6B2C" stroke-width="2"/><path d="M20 30 L24 24 L28 28 L34 18 L40 28 L44 32" fill="#7FBF6A" stroke="#2F6B2C" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 42 h30 M22 34 l4 8 M38 34 l-3 8" stroke="#2F6B2C" stroke-width="1.4" opacity=".6"/><path d="M33 17 q-2 -5 2 -9" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/></svg>` },
+  { id: 'kiri', zh: '霧氣暗影怪', ja: 'キリカゲ', hp: 18, svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="60" rx="15" ry="3" fill="rgba(0,0,0,.15)"/><path d="M12 50 C6 46 8 36 15 36 C12 24 24 14 33 20 C38 10 54 14 52 28 C60 30 60 44 52 46 C54 54 46 58 42 54 C38 60 28 60 26 54 C20 58 12 56 12 50Z" fill="#7B6FA8" stroke="#4B3F78" stroke-width="2"/><path d="M20 40 C24 34 30 34 30 34" stroke="#A79BD3" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/><ellipse cx="26" cy="40" rx="3.6" ry="4.6" fill="#FFF3B0"/><ellipse cx="40" cy="40" rx="3.6" ry="4.6" fill="#FFF3B0"/><circle cx="26.6" cy="41" r="1.6" fill="#3B2F5E"/><circle cx="40.6" cy="41" r="1.6" fill="#3B2F5E"/><path d="M28 50 q5 -3 10 0" stroke="#FFF3B0" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>` },
+];
+const monInfo = id => MONSTERS.find(m => m.id === id);
+let fighting = false, monNear = null;
+const monMarks = new Map();
+const monName = M => S.profile.lang === 'ja' ? M.ja : M.zh;
+function monstersAround() {
+  const p = me.pos, mLat = 1 / 111320, C = MON.cell;
+  const cy = Math.floor(p.lat / (C * mLat)), cx = Math.floor(p.lng / (C * mLat)), span = Math.ceil(MON.showRadius / C) + 1;
+  const bucket = Math.floor(Date.now() / (MON.regrowMin * 60000)), want = new Map();
+  for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
+    if (hash(x, y, 777) > MON.chance) continue;
+    const id = `m${x}_${y}_${bucket}`; if (S.beaten.has(id)) continue;
+    const at = L.latLng((y + 0.2 + 0.6 * hash(x, y, 31)) * C * mLat, (x + 0.2 + 0.6 * hash(y, x, 37)) * C * mLat);
+    if (p.distanceTo(at) > MON.showRadius + 10) continue;
+    if (placed().some(s => at.distanceTo(s.at) < 30) || at.distanceTo(CONFIG.hotel.at) < 25) continue;
+    want.set(id, { id, at, type: MONSTERS[Math.floor(hash(x, y, 55) * MONSTERS.length)].id });
+  }
+  monMarks.forEach((m, id) => { if (!want.has(id)) { map.removeLayer(m); monMarks.delete(id); } });
+  let near = null, nd = Infinity;
+  want.forEach((v, id) => {
+    let m = monMarks.get(id);
+    if (!m) { const M = monInfo(v.type);
+      m = L.marker(v.at, { zIndexOffset: 800, icon: L.divIcon({ className: '', html: `<div class="mon-ic"><div class="mon-bang">!</div>${M.svg}</div>`, iconSize: [38, 38], iconAnchor: [19, 34] }) }).addTo(map);
+      m.on('click', () => { const d = me.pos.distanceTo(m.getLatLng());
+        if (d > MON.fightRadius) return toast(S.profile.lang === 'ja' ? `あと ${Math.ceil(d - MON.fightRadius)} m 近づいて対決！` : `再走近 ${Math.ceil(d - MON.fightRadius)} 公尺就能對決`);
+        meetMonster(v); });
+      monMarks.set(id, m); }
+    const d = p.distanceTo(m.getLatLng()), isNear = d <= MON.fightRadius;
+    m.getElement()?.querySelector('.mon-ic')?.classList.toggle('near', isNear);
+    if (isNear && d < nd) { near = v; nd = d; }
+  });
+  monNear = near;
+}
+function checkMonster() {
+  const b = $('fightBtn');
+  if (fighting) { b.classList.remove('on'); return; }
+  monstersAround();
+  const boss = typeof bossNear !== 'undefined' && bossNear, show = (!!monNear || !!boss) && !$('arriveBtn').classList.contains('on');
+  b.classList.toggle('on', show);
+  if (show) b.textContent = boss ? `⚡ ${S.profile.lang === 'ja' ? '霧の大魔王：合体技！' : '霧之大魔王：合體技！'}` : `⚔️ ${monName(monInfo(monNear.type))}：${S.profile.lang === 'ja' ? '対決！' : '對決！'}`;
+}
+$('fightBtn').onclick = () => bossNear ? openBoss(bossNear) : monNear && meetMonster(monNear);
+
+const MODES = {
+  tap: { zh: '光之連擊', ja: '光の連撃', howZh: '10 秒內點怪物身上發光的弱點，把血條打光！可以花 5 顆種子放大絕招。', howJa: '10秒以内に光る弱点をタップしてHPをゼロに！種5個で必殺技も使えます。' },
+  rps: { zh: '猜拳對決', ja: 'じゃんけん勝負', howZh: '跟怪物剪刀石頭布，先贏兩次就獲勝！', howJa: '先に2勝したほうが勝ち！' },
+  slash: { zh: '滑動斬擊', ja: 'スラッシュ斬り', howZh: '怪物會丟出霧氣球，用手指劃過去把它切開！漏掉 6 個就輸。', howJa: 'モンスターが投げる霧の玉を指でなぞって斬ろう！6個見逃すと負け。' },
+  sling: { zh: '彈弓光種', ja: 'パチンコ光の種', howZh: '把光的種子往後拉、放開發射，射中左右移動的怪物 3 次就贏！共 7 發。', howJa: '光の種を後ろに引いて放し、動くモンスターに3回当てれば勝ち！全7発。' },
+  beat: { zh: '節奏光圈', ja: 'リズム光輪', howZh: '光圈縮到剛好跟圓圈重疊時點下去，越準傷害越高！', howJa: '光の輪が円にぴったり重なった瞬間にタップ！' },
+};
+// 對決方式用「抽籤袋」輪流：4 種抽完才重新洗牌，連續遇到的怪物一定不同玩法（光之連擊已拿掉）
+const MODE_BAG = ['rps', 'beat', 'slash', 'sling'];
+function nextMode() {
+  if (!S.modeBag || !S.modeBag.length) { S.modeBag = MODE_BAG.slice().sort(() => Math.random() - .5); if (S.modeBag[0] === S.lastMode) S.modeBag.push(S.modeBag.shift()); }
+  return S.lastMode = S.modeBag.shift();
+}
+function meetMonster(v) {
+  if (fighting || !v) return;
+  if (S.monster?.id !== v.id || !S.monster.mode) v = Object.assign({}, v, { mode: nextMode() }); else v = S.monster;
+  S.monster = v; save();
+  const M = monInfo(S.monster.type), ja = S.profile.lang === 'ja';
+  const Md = MODES[S.monster.mode];
+  sheet(`<div class="meet"><div class="meet-mon">${M.svg}</div><h3>${ja ? `${M.ja}があらわれた！` : `遇到${M.zh}了！`}</h3>
+    <p>${ja ? '光を奪った影のモンスター。倒して光を取り戻そう！' : '偷走光的暗影怪物，打倒它把光拿回來！'}</p>
+    <p class="qtag" style="--c:#E2574C">⚔️ ${ja ? Md.ja : Md.zh}</p><p class="note" style="margin-top:2px">${ja ? Md.howJa : Md.howZh}</p>
+    <button class="btn big" id="goFight">${ja ? '対決する！' : '開始對決！'}</button><button class="btn alt big" id="later" style="margin-top:8px">${ja ? 'あとで' : '等一下'}</button></div>`);
+  $('goFight').onclick = () => { closeSheet(); startBattle(); };
+  $('later').onclick = closeSheet;
 }
 
-function json_(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+
+// ===== 交換車票：掃隊友手機上的車票 QR，認識新夥伴 =====
+const TK = { base: 3, nat: 3, group: 2 };
+const myCode = () => `${String(S.profile.group).padStart(2, '0')}${natOf() === 'jp' ? 'J' : 'T'}-${uid().slice(-5).toUpperCase()}`;
+function qrSVG(text) { if (typeof qrcode === 'undefined') return `<div style="width:200px;height:200px;display:grid;place-items:center">QR</div>`; const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+function openTicket() {
+  const ja = S.profile.lang === 'ja', g = String(S.profile.group).padStart(2, '0');
+  sheet(`<h3>🎫 ${ja ? '切符交換' : '交換車票'}</h3>
+    <p>${ja ? '仲間のスマホの切符を読み取ると光の種がもらえます。<b>国籍が違う</b>と +3、<b>グループが違う</b>と +2 のボーナス！同じ人は1回だけ。' : '掃隊友手機上的車票就能拿種子。<b>不同國籍</b>再 +3、<b>不同組別</b>再 +2！同一個人只能掃一次。'}</p>
+    <div class="qrbox"><div class="qr">${qrSVG(`3490TK|${myCode()}|${S.profile.name}`)}</div><div class="code">${myCode()}</div>
+      <small>${esc(S.profile.name)}・${natOf() === 'jp' ? '🇯🇵' : '🇹🇼'}・${ja ? `${g} 号車` : `第 ${g} 節車廂`}</small></div>
+    <button class="btn big" id="scanB">📷 ${ja ? '仲間の切符を読み取る' : '掃描夥伴的車票'}</button>
+    <button class="btn alt big" id="codeB" style="margin-top:8px">⌨️ ${ja ? 'コードを入力' : '輸入車票代碼'}</button>
+    <p class="note">${ja ? `これまでに知り合った仲間：${S.met.length} 人` : `已經認識的夥伴：${S.met.length} 位`}</p>
+    <div class="met">${S.met.slice(-30).reverse().map(m => `<span>${m.nat === 'jp' ? '🇯🇵' : '🇹🇼'} ${esc(m.name || m.code)}</span>`).join('')}</div>
+    <button class="btn alt big" id="okB" style="margin-top:6px">${ja ? '閉じる' : '關閉'}</button>`);
+  $('okB').onclick = closeSheet; $('scanB').onclick = startScan;
+  $('codeB').onclick = () => { const v = prompt(ja ? '仲間の切符コード（例：07J-AB12C）' : '輸入夥伴的車票代碼（例：07J-AB12C）'); if (v) gotTicket(v.trim()); };
+}
+let scanStream = null;
+function stopScan() { if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; } }
+async function startScan() {
+  const ja = S.profile.lang === 'ja';
+  sheet(`<h3>📷 ${ja ? '切符を読み取る' : '掃描車票'}</h3><video class="scan-v" id="scanV" playsinline muted></video><p class="note">${ja ? '仲間の切符の QR をカメラに映してください' : '把夥伴的車票 QR 對準鏡頭'}</p><button class="btn alt big" id="scanX">${ja ? 'やめる' : '取消'}</button>`);
+  $('scanX').onclick = () => { stopScan(); openTicket(); };
+  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+  catch (_) { toast(ja ? 'カメラを使えません。コード入力を使ってください' : '無法開啟相機，請改用輸入代碼'); return openTicket(); }
+  const v = $('scanV'); v.srcObject = scanStream; await v.play().catch(() => {});
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const det = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  const tick = async () => {
+    if (!scanStream || !$('scanV')) return stopScan();
+    let txt = null;
+    try {
+      if (det) { const r = await det.detect(v); if (r[0]) txt = r[0].rawValue; }
+      else if (typeof jsQR !== 'undefined' && v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0); const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height); if (r) txt = r.data; }
+    } catch (_) {}
+    if (txt) { stopScan(); return gotTicket(txt); }
+    setTimeout(tick, 250);
+  };
+  tick();
+}
+function gotTicket(raw) {
+  const ja = S.profile.lang === 'ja';
+  let code = raw, name = '';
+  const m1 = String(raw).match(/^3490TK\|([^|]+)\|?(.*)$/); if (m1) { code = m1[1]; name = m1[2]; }
+  const m = String(code).toUpperCase().match(/^(\d{2})([TJ])-([A-Z0-9]{5})$/);
+  if (!m) { toast(ja ? 'この QR は切符ではありません' : '這不是 3490 車票喔'); return openTicket(); }
+  code = m[0];
+  if (code === myCode()) { toast(ja ? '自分の切符です！仲間のを読み取ろう' : '這是你自己的車票，去掃夥伴的吧！'); return openTicket(); }
+  if (S.met.some(x => x.code === code)) { toast(ja ? 'この仲間とはもう交換済み' : '已經跟這位夥伴換過車票囉'); return openTicket(); }
+  const g = +m[1], nat = m[2] === 'J' ? 'jp' : 'tw';
+  const n = TK.base + (nat !== natOf() ? TK.nat : 0) + (g !== S.profile.group ? TK.group : 0);
+  S.met.push({ code, name, g, nat, t: Date.now() }); save();
+  const who = name || code;
+  sheet(`<div class="meet"><div class="g-big">🤝</div><h3>${ja ? `${esc(who)} と知り合った！` : `認識了 ${esc(who)}！`}</h3>
+    <p>${nat === 'jp' ? '🇯🇵' : '🇹🇼'}・${ja ? `${String(g).padStart(2, '0')} 号車` : `第 ${String(g).padStart(2, '0')} 節車廂`}</p>
+    <p class="note">${ja ? `基本 +${TK.base}` : `基本 +${TK.base}`}${nat !== natOf() ? (ja ? `・国籍ちがい +${TK.nat}` : `・不同國籍 +${TK.nat}`) : ''}${g !== S.profile.group ? (ja ? `・グループちがい +${TK.group}` : `・不同組別 +${TK.group}`) : ''}</p>
+    <p>${ja ? '自己紹介をして、相手にもあなたの切符を読んでもらおう！' : '互相自我介紹一下，也請對方掃你的車票！'}</p>
+    <button class="btn big" id="okB">${ja ? 'もっと交換する' : '繼續交換'}</button></div>`);
+  addSeeds(n, $('okB'), ja ? '新しい仲間！3490へようこそ！' : '認識新朋友！3490 歡迎你！');
+  $('okB').onclick = openTicket;
+}
+$('tkBtn').onclick = () => S.profile && openTicket();
+
+// ===== 合體技：大魔王要同組 3 人以上、30 秒內一起按才打得倒 =====
+const BOSS = { cell: 260, chance: 0.4, showRadius: 600, fightRadius: 30, need: 3, win: 20, window: 60 };
+const bossMarks = new Map(); let bossNear = null;
+const BOSS_SVG = () => MONSTERS.find(m => m.id === 'kiri').svg.replace('<svg ', '<svg style="filter:hue-rotate(40deg) saturate(1.6) drop-shadow(0 0 10px rgba(150,80,230,.8))" ');
+function bossAround() {
+  const p = me.pos, mLat = 1 / 111320, C = BOSS.cell, ja = S.profile.lang === 'ja';
+  const cy = Math.floor(p.lat / (C * mLat)), cx = Math.floor(p.lng / (C * mLat)), span = Math.ceil(BOSS.showRadius / C) + 1, want = new Map();
+  for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
+    if (hash(x, y, 9090) > BOSS.chance) continue;
+    const id = `B${x}_${y}`; if (S.bossWon.includes(id)) continue;
+    const at = L.latLng((y + 0.25 + 0.5 * hash(x, y, 91)) * C * mLat, (x + 0.25 + 0.5 * hash(y, x, 93)) * C * mLat);
+    if (p.distanceTo(at) > BOSS.showRadius) continue;
+    if (placed().some(s => at.distanceTo(s.at) < 60) || at.distanceTo(CONFIG.hotel.at) < 50) continue;
+    want.set(id, { id, at });
+  }
+  bossMarks.forEach((m, id) => { if (!want.has(id)) { map.removeLayer(m); bossMarks.delete(id); } });
+  let near = null;
+  want.forEach((v, id) => {
+    let m = bossMarks.get(id);
+    if (!m) { m = L.marker(v.at, { zIndexOffset: 900, icon: L.divIcon({ className: '', html: `<div class="boss-ic"><span class="crown">👑</span>${BOSS_SVG()}<span class="tag">${ja ? '霧の大魔王・合体技' : '霧之大魔王・合體技'}</span></div>`, iconSize: [72, 72], iconAnchor: [36, 66] }) }).addTo(map);
+      m.on('click', () => openBoss(v)); bossMarks.set(id, m); }
+    const d = p.distanceTo(v.at), isNear = d <= BOSS.fightRadius;
+    m.getElement()?.querySelector('.boss-ic')?.classList.toggle('near', isNear);
+    if (isNear) near = v;
+  });
+  bossNear = near;
+}
+function openBoss(v) {
+  const ja = S.profile.lang === 'ja', d = me.pos.distanceTo(v.at);
+  if (S.bossWon.includes(v.id)) return;
+  const far = d > BOSS.fightRadius;
+  sheet(`<div class="meet"><div class="meet-mon">${BOSS_SVG()}</div><h3>${ja ? '霧の大魔王があらわれた！' : '霧之大魔王出現了！'}</h3>
+    <p>${ja ? `一人では倒せない！仲間と一緒に<b>バトルに参加</b>。みんなの攻撃が同じHPバーに入ります。ゲージが満タンになったら「せーの！」で ${BOSS.need} 人同時に「合体必殺技」！制限 ${BOSS.window} 秒。` : `一個人打不倒！同組夥伴一起<b>加入戰鬥</b>，大家的攻擊都扣在同一條血條上。集氣滿了喊「一、二、三！」，${BOSS.need} 人一起按「合體大招」！限時 ${BOSS.window} 秒。`}</p>
+    <p class="qtag" style="--c:#6A3FC9">⚡ ${ja ? `勝てば全員 +${BOSS.win}` : `打倒後每人 +${BOSS.win}`}</p>
+    ${far ? `<p class="note">${ja ? `あと ${Math.ceil(d - BOSS.fightRadius)} m 近づいてください` : `再走近 ${Math.ceil(d - BOSS.fightRadius)} 公尺才能出招`}</p>` : ''}
+    <button class="btn big" id="bossGo" ${far ? 'disabled style="opacity:.5"' : ''}>⚔️ ${ja ? 'バトルに参加！' : '加入戰鬥！'}</button>
+    <button class="btn alt big" id="later" style="margin-top:8px">${ja ? 'あとで' : '等一下'}</button></div>`);
+  $('later').onclick = closeSheet; if (!far) $('bossGo').onclick = () => { closeSheet(); raidStart(v); };
+}
+let RD = null;
+const RAID = { hp: 600, ult: 200, gauge: 30, tapMax: 4, sync: 2500, fogEvery: 14000 };
+// 跟後台同步：送出這段時間打的傷害，拿回整組共用的血條
+async function raidSync() {
+  const r = RD; if (!r || r.done) return;
+  const dmg = r.pend, ult = r.pendUlt; r.pend = 0; r.pendUlt = false;
+  let st = null;
+  if (CONFIG.backend) {
+    try { const res = await fetch(CONFIG.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'raid', mode: MODE_NAME, g: S.profile.group, b: r.v.id, id: uid(), name: S.profile.name, dmg, ult }) }); st = await res.json(); }
+    catch (_) { r.pend += dmg; if (ult) r.pendUlt = true; return; }
+  } else st = raidDemo(dmg, ult);
+  if (RD !== r || !st || !st.ok) return;
+  raidApply(st);
+}
+// 沒有後台：示範模式，兩位模擬隊友一起打
+function raidDemo(dmg, ult) {
+  const L0 = RD.local || (RD.local = { hp: RAID.hp, start: Date.now(), hits: [], seq: 0, ults: [], who: new Set([S.profile.name]) });
+  const now = Date.now(), add = (n, d) => { L0.hp = Math.max(0, L0.hp - d); L0.hits.push({ s: ++L0.seq, n, d }); L0.who.add(n); };
+  if (dmg) add(S.profile.name, dmg);
+  const el = (now - L0.start) / 1000;
+  if (el > 2) add('田中', 6 + Math.floor(Math.random() * 6));
+  if (el > 5) add('小美', 5 + Math.floor(Math.random() * 6));
+  if (ult) L0.ults.push(now);
+  if (L0.ults.length && el > 5 && now - L0.ults[0] < 3000) { L0.ults = []; L0.hp = Math.max(0, L0.hp - RAID.ult); L0.hits.push({ s: ++L0.seq, n: '⚡ULT', d: RAID.ult }); }
+  L0.ults = L0.ults.filter(t => now - t < 3000);
+  return { ok: true, hp: L0.hp, max: RAID.hp, start: L0.start, hits: L0.hits.slice(-20), who: [...L0.who], dead: L0.hp <= 0 };
+}
+function raidApply(st) {
+  const r = RD; r.st = st;
+  $('hpBar').style.width = Math.max(0, st.hp / st.max * 100) + '%';
+  $('rdHp').textContent = `${st.hp} / ${st.max}`;
+  $('rdWho').textContent = (r.ja ? '参加：' : '一起打：') + (st.who || []).join('、');
+  (st.hits || []).filter(h => h.s > r.seen).forEach((h, k) => {
+    r.seen = Math.max(r.seen, h.s);
+    if (h.n === '⚡ULT') return raidUltFx();
+    if (h.n === S.profile.name) return;
+    setTimeout(() => raidFeed(`${h.n} ⚔️ -${h.d}`), k * 180);
+  });
+  if (st.dead) raidEnd(true);
+}
+function raidFeed(t) { const f = document.createElement('div'); f.className = 'rd-feed'; f.textContent = t; f.style.left = (15 + Math.random() * 55) + '%'; $('arena')?.appendChild(f); setTimeout(() => f.remove(), 1600);
+  const m = $('btMon'); if (m) { m.classList.remove('hurt'); void m.offsetWidth; m.classList.add('hurt'); } }
+function raidUltFx() {
+  const a = $('arena'); if (!a) return; const f = document.createElement('div'); f.className = 'rd-ult'; f.innerHTML = `<b>${RD.ja ? '合体必殺技！' : '合體大招！'}</b><span>-${RAID.ult}</span>`; a.appendChild(f); setTimeout(() => f.remove(), 1800);
+  a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash'); navigator.vibrate?.(200);
+}
+function raidStart(v) {
+  const ja = S.profile.lang === 'ja', el = $('battle'); fighting = true; el.classList.add('on');
+  el.innerHTML = `<div class="bt-top"><b>👑 ${ja ? '霧の大魔王' : '霧之大魔王'}</b><span id="rdT">${BOSS.window}</span><div class="hp"><i id="hpBar"></i></div><small id="rdHp" style="width:100%;text-align:right"></small></div>
+    <div class="arena" id="arena"><div class="bt-sky"><i class="c1"></i><i class="c2"></i><i class="c3"></i></div><div class="bt-grass"></div><div class="bt-mon" id="btMon" style="width:240px;height:240px;margin:-120px 0 0 -120px">${BOSS_SVG()}</div><div class="rd-fog" id="rdFog"></div></div>
+    <div class="bt-bottom"><p id="rdWho" style="margin:0 0 6px;font-size:13px"></p>
+      <div class="rd-gauge"><i id="rdG"></i></div>
+      <button class="btn big rd-ult-b" id="rdUlt" disabled>⚡ ${ja ? '合体必殺技（ゲージを貯めよう）' : '合體大招（先集氣）'}</button>
+      <p style="margin:6px 0 0;font-size:12px;text-align:center">${ja ? 'ボスをタップして攻撃！霧が来たら指でこすって払おう' : '點大魔王攻擊！霧來了用手指擦掉'}</p></div>`;
+  RD = { v, ja, pend: 0, pendUlt: false, seen: 0, gauge: 0, t0: Date.now(), taps: [], fog: 0, done: false, timers: [] };
+  const r = RD, arena = $('arena');
+  arena.onpointerdown = e => {
+    if (r.done) return;
+    if (r.fog > 0.35) { r.fog = Math.max(0, r.fog - 0.08); $('rdFog').style.opacity = r.fog; return; }
+    const now = Date.now(); r.taps = r.taps.filter(t => now - t < 1000); if (r.taps.length >= RAID.tapMax) return; r.taps.push(now);
+    const d = 1 + (Math.random() < 0.2 ? 1 : 0); r.pend += d;
+    const b = arena.getBoundingClientRect(), f = document.createElement('div'); f.className = 'dmg'; f.textContent = '-' + d; f.style.left = (e.clientX - b.left) + 'px'; f.style.top = (e.clientY - b.top - 20) + 'px'; arena.appendChild(f); setTimeout(() => f.remove(), 700);
+    const m = $('btMon'); m.classList.remove('hurt'); void m.offsetWidth; m.classList.add('hurt');
+    if (r.st) { r.st.hp = Math.max(0, r.st.hp - d); $('hpBar').style.width = (r.st.hp / r.st.max * 100) + '%'; }
+    r.gauge = Math.min(RAID.gauge, r.gauge + 1); $('rdG').style.width = (r.gauge / RAID.gauge * 100) + '%';
+    if (r.gauge >= RAID.gauge) { const u = $('rdUlt'); u.disabled = false; u.classList.add('ready'); u.textContent = ja ? '⚡ 合体必殺技！「せーの」で一緒に！' : '⚡ 合體大招！喊「一、二、三」一起按！'; }
+  };
+  arena.onpointermove = e => { if (r.fog > 0 && e.buttons) { r.fog = Math.max(0, r.fog - 0.02); $('rdFog').style.opacity = r.fog; } };
+  $('rdUlt').onclick = () => { if (r.gauge < RAID.gauge) return; r.gauge = 0; r.pendUlt = true; $('rdG').style.width = '0%'; const u = $('rdUlt'); u.disabled = true; u.classList.remove('ready'); u.textContent = ja ? '⚡ 仲間を待っています（3秒以内）…' : '⚡ 等隊友一起按（3 秒內）…'; raidSync(); setTimeout(() => { if (!r.done) u.textContent = ja ? '⚡ 合体必殺技（ゲージを貯めよう）' : '⚡ 合體大招（先集氣）'; }, 3000); };
+  r.timers.push(setInterval(raidSync, RAID.sync));
+  r.timers.push(setInterval(() => { const left = BOSS.window - Math.floor((Date.now() - r.t0) / 1000); $('rdT').textContent = '⏱ ' + Math.max(0, left); if (left <= 0) raidEnd(false); }, 500));
+  r.timers.push(setInterval(() => { if (r.done) return; r.fog = 1; $('rdFog').style.opacity = 1; raidFeed(ja ? '🌫️ 霧の反撃！こすって払え！' : '🌫️ 霧氣反擊！快擦掉！'); }, RAID.fogEvery));
+  raidSync();
+}
+function raidEnd(win) {
+  const r = RD; if (!r || r.done) return; r.done = true; r.timers.forEach(clearInterval);
+  const ja = r.ja; $('btMon')?.classList.add(win ? 'beaten' : 'flee');
+  document.querySelector('#battle .bt-bottom').innerHTML = `<div class="bt-res"><b>${win ? (ja ? '大魔王を倒した！' : '打倒大魔王了！') : (ja ? '時間切れ…' : '時間到，大魔王逃走了…')}</b><br>${win ? (ja ? 'チームの力で光を取り戻した！' : '靠大家的力量把光拿回來了！') : (ja ? `もっと仲間を集めて（${BOSS.need}人以上）もう一度！` : `多找幾位隊友（${BOSS.need} 人以上）再挑戰一次！`)}</div><button class="btn big" id="btOk">${ja ? 'OK' : '好'}</button>`;
+  $('btOk').onclick = () => {
+    $('battle').classList.remove('on'); fighting = false; RD = null;
+    if (win) { S.bossWon.push(r.v.id); S.bossWins++; save(); const m = bossMarks.get(r.v.id); if (m) { map.removeLayer(m); bossMarks.delete(r.v.id); }
+      addSeeds(BOSS.win, $('hud'), ja ? '合体技！3490へようこそ！' : '合體技！3490 歡迎你！', true); }
+  };
 }
 
-// 玩家手機上傳成績
-function doPost(e) {
-  let d;
-  try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false }); }
-  if (d && d.type === 'status') return setStatus_(d);
-  if (d && d.type === 'boss') return bossJoin_(d);
-  if (d && d.type === 'raid') return raid_(d);
-  if (d && d.type === 'call') return call_(d);
-  if (!d || !d.id || !d.name) return json_({ ok: false });
-  const row = [
-    String(d.id).slice(0, 40),
-    String(d.name).slice(0, 12),
-    Math.max(0, Math.min(99, Number(d.group) || 0)),
-    Math.max(0, Math.min(99999, Number(d.seeds) || 0)),
-    Math.max(0, Math.min(9999, Number(d.kills) || 0)),
-    d.mode === 'test' ? 'test' : 'jiaoxi',
-    new Date(),
-    Math.max(0, Math.min(999, Number(d.meets) || 0)),
-    Math.max(0, Math.min(99, Number(d.boss) || 0)),
-    d.nat === 'jp' ? 'jp' : 'tw',
+// ===== 對決畫面 =====
+let BT = null;
+function startBattle() {
+  const M = monInfo(S.monster.type), ja = S.profile.lang === 'ja', mode = S.monster.mode, Md = MODES[mode];
+  fighting = true;
+  const el = $('battle'); el.classList.add('on');
+  el.innerHTML = `<div class="bt-top"><b>${esc(monName(M))}</b><span id="btInfo"></span><div class="hp"><i id="hpBar"></i></div></div>
+    <div class="arena" id="arena"><div class="bt-sky"><i class="c1"></i><i class="c2"></i><i class="c3"></i></div><div class="bt-grass"></div><div class="bt-mon" id="btMon">${M.svg}</div></div>
+    <div class="bt-bottom" id="btBottom"></div><div class="bt-mode">${ja ? Md.ja : Md.zh}</div>`;
+  BT = { M, mode, hp: M.hp, max: M.hp, timers: [], raf: 0, done: false, ja };
+  setHp();
+  ({ tap: battleTap, rps: battleRps, beat: battleBeat, slash: battleSlash, sling: battleSling })[mode]();
+}
+function setHp() { $('hpBar').style.width = Math.max(0, BT.hp / BT.max * 100) + '%'; }
+function hit(n, x, y) {
+  BT.hp -= n; setHp();
+  const m = $('btMon'); m.classList.remove('hurt'); void m.offsetWidth; m.classList.add('hurt');
+  if (x != null) { const f = document.createElement('div'); f.className = 'dmg'; f.textContent = '-' + n; f.style.left = x + 'px'; f.style.top = y + 'px'; $('arena').appendChild(f); setTimeout(() => f.remove(), 700); }
+  if (BT.hp <= 0) endBattle(true);
+}
+const later = (fn, ms) => BT.timers.push(setTimeout(fn, ms));
+function endBattle(win) {
+  if (BT.done) return; BT.done = true; BT.timers.forEach(clearTimeout); cancelAnimationFrame(BT.raf);
+  const { M, ja } = BT, bottom = $('btBottom');
+  $('btMon').classList.add(win ? 'beaten' : 'flee');
+  bottom.innerHTML = `<div class="bt-res"><b>${win ? (ja ? 'やった！勝利！' : '打倒了！') : (ja ? '逃げられた…' : '被它逃走了…')}</b><br>${win ? (ja ? `${M.ja}から光が戻ってきた！` : `${M.zh}身上的光回來了！`) : (ja ? 'でも少し光を落としていった。' : '不過它掉了一點光。')}</div><button class="btn big" id="btOk">${ja ? '光を受け取る' : '收下光的種子'}</button>`;
+  $('btOk').onclick = () => {
+    if (win) S.kills++;
+    const n = win ? MON.win : MON.lose, msg = win ? (ja ? `${M.ja}を倒した！3490へようこそ！` : `打倒${M.zh}！3490 歡迎你！`) : null;
+    $('battle').classList.remove('on'); fighting = false; S.beaten.add(S.monster.id); S.monster = null; save(); checkMonster();
+    addSeeds(n, $('hud'), msg, true);
+  };
+}
+
+// 1) 光之連擊
+function battleTap() {
+  const { ja } = BT, arena = $('arena'); let left = 10;
+  $('btBottom').innerHTML = `<button class="btn big ult" id="ult">✨ ${ja ? `必殺技（種 ${MON.ult} 個）` : `大絕招（花 ${MON.ult} 顆種子）`}</button>`;
+  const info = () => $('btInfo').textContent = `⏱ ${left}s`; info();
+  $('ult').onclick = () => {
+    if (S.seeds < MON.ult) return toast(ja ? '光の種が足りない！' : '光的種子不夠！');
+    S.seeds -= MON.ult; $('seedN').textContent = S.seeds; save(); $('ult').disabled = true;
+    const r = arena.getBoundingClientRect(); arena.classList.add('flash'); setTimeout(() => arena.classList.remove('flash'), 500); hit(6, r.width / 2, r.height / 2 - 40);
+  };
+  const tick = () => { if (BT.done) return; left--; info(); if (left <= 0) return endBattle(false); later(tick, 1000); };
+  later(tick, 1000);
+  const spot = () => {
+    if (BT.done) return;
+    const r = arena.getBoundingClientRect(), s = document.createElement('button'), x = r.width / 2 + (Math.random() - .5) * 170, y = r.height / 2 + (Math.random() - .5) * 170;
+    s.className = 'weak'; s.style.left = x - 26 + 'px'; s.style.top = y - 26 + 'px'; s.setAttribute('aria-label', ja ? '弱点' : '弱點');
+    s.onpointerdown = e => { e.preventDefault(); if (s.dataset.hit) return; s.dataset.hit = 1; s.classList.add('pop'); hit(1, x, y - 20); setTimeout(() => s.remove(), 200); };
+    arena.appendChild(s); setTimeout(() => s.remove(), 1000);
+    later(spot, 330 + Math.random() * 250);
+  };
+  spot();
+}
+
+// 2) 猜拳
+function battleRps() {
+  const { ja } = BT, H = ['✊', '✌️', '✋'], NZ = ['石頭', '剪刀', '布'], NJ = ['グー', 'チョキ', 'パー'];
+  let me2 = 0, mon = 0; BT.hp = BT.max; setHp();
+  const info = () => $('btInfo').textContent = `${ja ? 'あなた' : '你'} ${me2} : ${mon} ${ja ? 'モンスター' : '怪物'}`; info();
+  const draw = () => {
+    $('btBottom').innerHTML = `<p class="rps-q">${ja ? 'じゃんけん…' : '剪刀、石頭…'}</p><div class="rps">${H.map((h, i) => `<button data-i="${i}">${h}<small>${ja ? NJ[i] : NZ[i]}</small></button>`).join('')}</div>`;
+    document.querySelectorAll('.rps button').forEach(b => b.onclick = () => {
+      const a = +b.dataset.i, m = Math.floor(Math.random() * 3), res = (a - m + 3) % 3; // 0 平手 2 我贏（石頭0 贏 剪刀1）
+      const iWin = res === 2, tie = res === 0;
+      document.querySelectorAll('.rps button').forEach(x => x.disabled = true); b.classList.add('pick');
+      const say = document.createElement('div'); say.className = 'mon-hand'; say.textContent = H[m]; $('arena').appendChild(say);
+      later(() => {
+        say.remove();
+        if (tie) toast(ja ? 'あいこ！もう一回' : '平手！再一次');
+        else if (iWin) { me2++; hit(Math.ceil(BT.max / 2) + (me2 === 2 ? 99 : 0)); }
+        else { mon++; const mm = $('btMon'); mm.classList.remove('taunt'); void mm.offsetWidth; mm.classList.add('taunt'); }
+        info(); if (BT.done) return; if (mon >= 2) return endBattle(false); draw();
+      }, 900);
+    });
+  };
+  draw();
+}
+
+// 3) 節奏光圈
+function battleBeat() {
+  const { ja } = BT, arena = $('arena'), total = 9; let n = 0;
+  BT.max = BT.hp = 12; setHp();
+  const info = () => $('btInfo').textContent = `♪ ${n}/${total}`; info();
+  $('btBottom').innerHTML = `<p class="rps-q">${ja ? '光の輪が重なった瞬間にタップ！' : '光圈重疊的瞬間點下去！'}</p>`;
+  const note = () => {
+    if (BT.done) return;
+    if (n >= total) return later(() => endBattle(BT.hp <= 0), 600);
+    n++; info();
+    const r = arena.getBoundingClientRect(), x = r.width / 2 + (Math.random() - .5) * 180, y = r.height / 2 + (Math.random() - .5) * 150;
+    const t = document.createElement('button'); t.className = 'beat'; t.style.left = x - 34 + 'px'; t.style.top = y - 34 + 'px'; t.innerHTML = '<i></i>';
+    arena.appendChild(t);
+    const ring = t.firstChild, T0 = performance.now(), D = 1100; let hitDone = false;
+    const anim = () => { if (hitDone || BT.done) return; const k = (performance.now() - T0) / D, s = 2.6 - 1.6 * Math.min(k, 1.25);
+      ring.style.transform = `scale(${s})`; if (k > 1.3) { hitDone = true; t.classList.add('miss'); setTimeout(() => t.remove(), 250); return; } BT.raf = requestAnimationFrame(anim); };
+    anim();
+    t.onpointerdown = e => { e.preventDefault(); if (hitDone) return; hitDone = true;
+      const k = (performance.now() - T0) / D, diff = Math.abs(1 - k);
+      const g = diff < 0.1 ? 2 : diff < 0.25 ? 1 : 0;
+      t.classList.add(g === 2 ? 'perfect' : g ? 'good' : 'miss'); t.dataset.g = g === 2 ? 'PERFECT' : g ? 'GOOD' : 'MISS';
+      if (g) hit(g, x, y - 40); setTimeout(() => t.remove(), 300); };
+    later(note, 1450);
+  };
+  later(note, 500);
+}
+
+// 4) 滑動斬擊：手指劃過怪物丟出來的霧氣球，漏掉太多就輸
+function battleSlash() {
+  const { ja } = BT, arena = $('arena'), MISS = 6; let miss = 0;
+  BT.max = BT.hp = 12; setHp();
+  const info = () => $('btInfo').textContent = `${ja ? '見逃し' : '漏掉'} ${miss}/${MISS}`; info();
+  $('btBottom').innerHTML = `<p class="rps-q">${ja ? '指でなぞって霧の玉を斬ろう！' : '手指劃過霧氣球把它切開！'}</p>`;
+  const cv = document.createElement('canvas'); cv.className = 'slash-cv'; arena.appendChild(cv);
+  const r0 = arena.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = r0.width * dpr; cv.height = r0.height * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const balls = [], trail = [];
+  const spawn = () => {
+    if (BT.done) return;
+    const W = r0.width, H = r0.height, el = document.createElement('div'); el.className = 'fog'; arena.appendChild(el);
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, sp = 150 + Math.random() * 90; // 從怪物往外丟
+    balls.push({ el, x: W / 2, y: H / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 1.9, cut: false });
+    later(spawn, 520 + Math.random() * 260);
+  };
+  later(spawn, 400);
+  // 劃的軌跡
+  let down = false, last = null;
+  const pt = e => { const r = arena.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
+  cv.onpointerdown = e => { e.preventDefault(); down = true; last = pt(e); trail.push(last); cv.setPointerCapture?.(e.pointerId); };
+  cv.onpointermove = e => { if (!down) return; const p = pt(e); trail.push(p);
+    balls.forEach(b => { if (b.cut) return; if (segDist(last, p, b) < 30) cutBall(b); }); last = p; };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  function segDist(a, b, c) { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1; let k = ((c.x - a.x) * dx + (c.y - a.y) * dy) / L2; k = Math.max(0, Math.min(1, k)); return Math.hypot(a.x + k * dx - c.x, a.y + k * dy - c.y); }
+  function cutBall(b) { b.cut = true; b.el.classList.add('cut'); setTimeout(() => b.el.remove(), 300); hit(1, b.x, b.y - 20); }
+  let prev = performance.now();
+  const tick = now => {
+    if (BT.done) return;
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+    for (let i = balls.length - 1; i >= 0; i--) { const b = balls[i]; if (b.cut) { balls.splice(i, 1); continue; }
+      b.t += dt; b.vy += 120 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.el.style.transform = `translate(${b.x - 28}px,${b.y - 28}px)`;
+      if (b.t > b.life) { balls.splice(i, 1); b.el.classList.add('gone'); setTimeout(() => b.el.remove(), 300); miss++; info();
+        if (miss >= MISS) return endBattle(false); } }
+    ctx.clearRect(0, 0, r0.width, r0.height);
+    while (trail.length && now - trail[0].t > 160) trail.shift();
+    if (trail.length > 1) { ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 1; i < trail.length; i++) { const k = 1 - (now - trail[i].t) / 160; ctx.strokeStyle = `rgba(255,255,255,${k})`; ctx.lineWidth = 3 + 9 * k;
+        ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke(); } }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// 5) 彈弓光種：把種子往後拉、放開，射中左右移動的怪物
+function battleSling() {
+  const { ja } = BT, arena = $('arena'), NEED = 3; let shots = 7, hits = 0;
+  BT.max = BT.hp = NEED; setHp();
+  const mon = $('btMon'); mon.classList.add('target');
+  const info = () => $('btInfo').textContent = `🎯 ${hits}/${NEED}　${ja ? '残り' : '剩'} ${shots}`; info();
+  $('btBottom').innerHTML = `<p class="rps-q">${ja ? '種を後ろに引っぱって、放して発射！' : '把種子往後拉，放開就發射！'}</p>`;
+  const r0 = arena.getBoundingClientRect(), W = r0.width, H = r0.height, base = { x: W / 2, y: H - 160 };
+  const svgNS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(svgNS, 'svg'); sv.setAttribute('class', 'sling-sv'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  sv.innerHTML = `<path d="M${base.x} ${base.y + 70} L${base.x} ${base.y + 30} L${base.x - 30} ${base.y - 4} M${base.x} ${base.y + 30} L${base.x + 30} ${base.y - 4}" stroke="#8A6236" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline id="band" fill="none" stroke="#E2574C" stroke-width="4" stroke-linecap="round"/>`;
+  arena.appendChild(sv);
+  const ammo = document.createElement('div'); ammo.className = 'ammo'; ammo.innerHTML = SEED_SVG(false); arena.appendChild(ammo);
+  const band = sv.querySelector('#band');
+  let pos = { ...base }, drag = false, fly = null;
+  const place = () => { ammo.style.transform = `translate(${pos.x - 22}px,${pos.y - 22}px)`;
+    band.setAttribute('points', fly ? '' : `${base.x - 30},${base.y - 4} ${pos.x},${pos.y} ${base.x + 30},${base.y - 4}`); };
+  place();
+  const pt = e => { const r = arena.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  ammo.onpointerdown = e => { if (fly || BT.done) return; e.preventDefault(); drag = true; ammo.setPointerCapture?.(e.pointerId); };
+  ammo.onpointermove = e => { if (!drag) return; const p = pt(e); let dx = p.x - base.x, dy = p.y - base.y; const d = Math.hypot(dx, dy), maxD = 95;
+    if (d > maxD) { dx *= maxD / d; dy *= maxD / d; } pos = { x: base.x + dx, y: base.y + dy }; place(); };
+  ammo.onpointerup = ammo.onpointercancel = () => { if (!drag) return; drag = false;
+    const dx = base.x - pos.x, dy = base.y - pos.y, d = Math.hypot(dx, dy);
+    if (d < 20) { pos = { ...base }; return place(); }
+    fly = { vx: dx * 9, vy: dy * 9 }; shots--; info(); };
+  // 怪物左右移動
+  let prev = performance.now(), T = 0;
+  const tick = now => {
+    if (BT.done) return;
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; T += dt;
+    const mx = W / 2 + Math.sin(T * (1.1 + hits * 0.35)) * (W / 2 - 70), my = 110 + Math.sin(T * 2.3) * 18;
+    mon.style.left = mx + 'px'; mon.style.top = my + 'px';
+    if (fly) {
+      fly.vy += 260 * dt; pos.x += fly.vx * dt; pos.y += fly.vy * dt; place();
+      if (Math.hypot(pos.x - mx, pos.y - my) < 58) { hits++; fly = null; hit(1, mx, my - 50); info(); if (!BT.done) reload(); }
+      else if (pos.y < -40 || pos.x < -40 || pos.x > W + 40 || pos.y > H + 40) { fly = null; const f = document.createElement('div'); f.className = 'dmg miss-t'; f.textContent = 'MISS'; f.style.left = Math.max(10, Math.min(W - 60, pos.x)) + 'px'; f.style.top = '40px'; arena.appendChild(f); setTimeout(() => f.remove(), 700);
+        if (shots <= 0) return later(() => endBattle(false), 400); reload(); }
+    }
+    requestAnimationFrame(tick);
+  };
+  function reload() { pos = { ...base }; place(); if (shots <= 0 && hits < NEED) later(() => endBattle(false), 400); }
+  requestAnimationFrame(tick);
+}
+
+// ===== 到站 =====
+// 建議下一站：本半場開放、還沒完成、沒有客滿的關卡中最近的一個
+function nextStation() {
+  if (!me) return null;
+  const cand = placed().filter(s => isOpen(s) && !S.done.has(s.id)), byD = (a, b) => me.pos.distanceTo(a.at) - me.pos.distanceTo(b.at);
+  return cand.filter(s => !isFull(s)).sort(byD)[0] || cand.sort(byD)[0] || null;
+}
+// 園遊會式：走到任何一個還沒完成的大關卡都能打卡
+function stationHere() { return placed().find(s => isOpen(s) && !S.done.has(s.id) && me.pos.distanceTo(s.at) <= CONFIG.arriveRadius); }
+$('arriveBtn').onclick = () => {
+  const s = stationHere(); if (!s) return;
+  S.done.add(s.id); refreshSt(); addSeeds(CONFIG.seeds.stationBonus, $('arriveBtn')); save();
+  sheet(`<h3>🚉 ${esc(s.name)}</h3><p>${esc(s.ja)}に到着！</p><p>光的種子 +${CONFIG.seeds.stationBonus}</p><p>到「列車時刻」查下一站。</p><button class="btn big" id="okB">好／OK</button>`);
+  $('okB').onclick = closeSheet;
+};
+function checkArrive() { const on = !!stationHere(); $('arriveBtn').classList.toggle('on', on); }
+
+// ===== 測試模式：在你附近產生打卡點 =====
+function buildTest(center) {
+  const t = CONFIG.test, n = t.count, mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(center.lat * Math.PI / 180));
+  const brg = Math.random() * 2 * Math.PI; // 隨機一個方向，從近到遠排開
+  CONFIG.center = [center.lat, center.lng];
+  CONFIG.hotel = { name: '起點（剪票口）', ja: 'スタート', at: [center.lat, center.lng] };
+  CONFIG.stations = Array.from({ length: n }, (_, i) => { const d = t.spacing * (i + 1);
+    return { id: i + 1, zone: i < 3 ? 'A' : 'B', name: `大關卡 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, ja: `関門 ${i + 1}・${d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d + 'm'}`, at: [center.lat + d * Math.cos(brg) * mLat, center.lng + d * Math.sin(brg) * mLng] }; });
+  S.done.clear(); S.built = true; drawStations(); refreshSt(); save(); map.setView(center, 18);
+  toast(`已產生 ${n} 個大關卡：1～3 關 A 區、4～6 關 B 區`);
+  makePois(center);
+}
+
+// ===== 主迴圈 =====
+let last = performance.now(), seedTick = 0, stTick = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  requestAnimationFrame(loop);
+  if (me) try {
+    step(me, dt); range.setLatLng(me.pos);
+    if (!lastTrail || me.pos.distanceTo(lastTrail) > 3) { lastTrail = me.pos; trail.addLatLng(me.pos); }
+    if (!S.gps) mates.forEach(w => { const want = L.latLng(me.pos.lat + w.off[0], me.pos.lng + w.off[1]); if (w.pos.distanceTo(want) > 4) { w.tgt = want; w.speed = CONFIG.walkSpeedDemo * (0.9 / w.lag + 0.2); } step(w, dt); });
+    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); checkMonster(); bossAround(); if ((stTick = (stTick || 0) + 1) % 10 === 0) refreshSt(); if (!CONFIG.test.on || S.built) poisAround(); }
+  } catch (e) { showErr(e); }
+}
+function showErr(e) { if (showErr.t && Date.now() - showErr.t < 10000) return; showErr.t = Date.now(); toast('⚠️ ' + (e && e.message || e)); }
+window.addEventListener('error', e => showErr(e.message));
+
+// ===== GPS 與點地圖 =====
+let watch = null;
+$('gpsBtn').onclick = () => {
+  if (S.gps) { navigator.geolocation.clearWatch(watch); S.gps = false; setModeText(); $('acc').hidden = true; me.tgt = null; me.pos = L.latLng(CONFIG.center); me.m.setLatLng(me.pos); mates.forEach(w => { w.pos = L.latLng(CONFIG.center); w.m.setLatLng(w.pos); w.m.setOpacity(1); });
+    trail.setLatLngs([]); lastTrail = null; map.setView(CONFIG.center, 17); return; }
+  if (!navigator.geolocation) return toast('這支手機不支援定位');
+  watch = navigator.geolocation.watchPosition(p => {
+    const ll = L.latLng(p.coords.latitude, p.coords.longitude), acc = Math.round(p.coords.accuracy);
+    $('acc').hidden = false; $('acc').textContent = `GPS ±${acc}m`;
+    if (!S.gps) { S.gps = true; setModeText(); me.pos = ll; me.m.setLatLng(ll); trail.setLatLngs([]); lastTrail = null; map.setView(ll, 18); mates.forEach(w => w.m.setOpacity(0));
+      if (CONFIG.test.on && !S.built) buildTest(ll); }
+    if (me.pos.distanceTo(ll) > Math.max(3, acc * 0.3)) { me.tgt = ll; me.speed = Math.max(1.2, me.pos.distanceTo(ll) / 2); }
+  }, () => { if (!S.gps) toast('定位失敗：請允許定位，並用 Safari 或 Chrome 開啟'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
+};
+$('allBtn').onclick = () => { if (S.viewAll) { S.viewAll = false; map.setView(me.pos, 18); } else { S.viewAll = true; fitAll(); } setModeText(); };
+$('modeBtn').onclick = () => { location.href = location.pathname + (CONFIG.test.on ? '?mode=jiaoxi' : ''); };
+// 取座標工具：網址加 ?pin=1，點地圖會留下釘子和座標（不會消失），可直接複製
+const PIN = /pin=1/.test(location.search);
+let pinList = [];
+function pinAt(ll, label) {
+  const t = `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`, no = pinList.length + 1;
+  const m = L.marker(ll, { zIndexOffset: 2000, icon: L.divIcon({ className: '', html: `<div class="pin-ic">${no}</div>`, iconSize: [28, 28], iconAnchor: [14, 28] }) }).addTo(map);
+  pinList.push({ no, t, label: label || '' }); drawPins();
+  m.bindPopup(`<b>${no}. ${t}</b>`).openPopup();
+}
+function drawPins() {
+  let box = $('pinBox');
+  if (!box) { box = document.createElement('div'); box.id = 'pinBox'; box.className = 'pin-box'; document.querySelector('main').appendChild(box); }
+  box.innerHTML = `<b>📌 取座標模式</b><small>點地圖放釘子，或站在現場按「記下目前位置」</small>
+    <button class="btn alt" id="pinHere">📍 記下目前位置（GPS）</button>
+    ${pinList.map(p => `<div class="pin-row"><span>${p.no}${p.label ? '・' + esc(p.label) : ''}</span><code>${p.t}</code></div>`).join('')}
+    ${pinList.length ? '<button class="btn" id="pinCopy">複製全部座標</button>' : ''}`;
+  $('pinHere').onclick = () => navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 19); pinAt(ll, `GPS ±${Math.round(p.coords.accuracy)}m`); }, () => toast('定位失敗，請允許定位'), { enableHighAccuracy: true, timeout: 15000 });
+  if ($('pinCopy')) $('pinCopy').onclick = () => { const txt = pinList.map(p => `${p.no}. ${p.t}${p.label ? '（' + p.label + '）' : ''}`).join('\n');
+    try { navigator.clipboard.writeText(txt).then(() => toast('已複製，可以直接貼給我')); } catch (_) { prompt('複製這段', txt); } };
+}
+if (PIN) setTimeout(drawPins, 500);
+map.on('click', e => {
+  if (PIN) return pinAt(e.latlng);
+  if (S.gps || !me) return;
+  me.tgt = e.latlng; me.speed = CONFIG.walkSpeedDemo;
+});
+function applyLang() {
+  const ja = S.profile.lang === 'ja';
+  $('ttl').textContent = ja ? '光の種' : '光的種子'; $('navMap').textContent = ja ? 'マップ' : '地圖'; $('navTt').textContent = ja ? '時刻' : '時刻'; $('navRk').textContent = ja ? 'ランク' : '排行';
+  $('langBtn').textContent = ja ? '日' : '中'; document.documentElement.lang = ja ? 'ja' : 'zh-Hant';
+  setModeText(); drawStations(); poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
+}
+$('langBtn').onclick = () => { if (!S.profile) return; S.profile.lang = S.profile.lang === 'ja' ? 'zh' : 'ja'; save(); applyLang(); toast(S.profile.lang === 'ja' ? '日本語に切り替えました' : '已切換為中文'); };
+function setModeText() { $('mode').textContent = S.gps ? tx('gpsMode') : tx('demo'); $('gpsBtn').textContent = S.gps ? tx('back') : tx('gps'); $('allBtn').textContent = S.viewAll ? (S.profile.lang === 'ja' ? '📍 自分に戻る' : '📍 回到我身邊') : (S.profile.lang === 'ja' ? '🗺️ 全体を見る' : '🗺️ 看全部關卡'); $('modeBtn').textContent = CONFIG.test.on ? tx('toJx') : tx('toTest'); $('mode').textContent = (CONFIG.test.on ? '🧪 ' : '🏯 ') + $('mode').textContent; $('seedLbl').textContent = tx('seeds'); $('arriveBtn').textContent = tx('arrive'); $('tkBtn').textContent = S.profile.lang === 'ja' ? '🎫 切符交換' : '🎫 交換車票'; }
+
+// ===== 列車時刻 =====
+$('ttGo').onclick = () => {
+  const v = $('trainNo').value.trim().match(/^3490-?(\d{1,2})$/), out = $('ttOut');
+  if (!v || +v[1] < 1 || +v[1] > 20) { out.innerHTML = '<div class="res"><b>查無此班次</b><br>該当する列車はありません</div>'; return; }
+  const g = +v[1], ja = S.profile.lang === 'ja', zone = myZone(g), nx = g === S.profile.group ? nextStation() : null;
+  const rows = ['A', 'B'].map(z => `<p class="zone-h">${z === 'A' ? 'A 區（第 1～3 關）' : 'B 區（第 4～6 關）'}${z === zone ? (ja ? '・今の時間帯' : '・現在開放') : ''}</p>` + CONFIG.stations.filter(st => st.zone === z).map(st => {
+    const k = g === S.profile.group ? stState(st) : (st.zone === zone ? { k: 'open', t: ja ? '開放中' : '開放中' } : stState(Object.assign({}, st, { zone: 'X' })));
+    return `<div class="row"><span>${st.id}. ${esc(ja ? st.ja : st.name)}${nx && nx.id === st.id ? ' ⭐' : ''}</span><span>${LIGHT[k.k]} ${k.t}</span></div>`; }).join('')).join('');
+  const walk = nx ? Math.max(1, Math.round(me.pos.distanceTo(nx.at) * 1.25 / 70)) : 0;
+  out.innerHTML = `<div class="res">${nx ? `<small>${ja ? 'おすすめの次の駅' : '建議下一站'}</small><br><b>⭐ ${esc(ja ? nx.ja : nx.name)}</b><br>${ja ? `徒歩約 ${walk} 分` : `步行約 ${walk} 分鐘`}` : `<b>${ja ? '今の時間帯の関門はすべて完了！' : '這個半場的關卡都完成了！'}</b><br>${ja ? 'Web ゲームで光の種を集めよう' : '去玩網頁遊戲收集光的種子吧'}`}</div>
+    <p class="note">${half() === 1 ? (ja ? '前半' : '上半場') : (ja ? '後半' : '下半場')}：${ja ? `${g <= 10 ? '1～10' : '11～20'}号車は ${zone} エリア` : `第 ${g <= 10 ? '1～10' : '11～20'} 組玩 ${zone} 區`}。🟢 ${ja ? '空き' : '有空位'}　🟡 ${ja ? 'あと1組' : '剩 1 隊'}　🔴 ${ja ? '満員' : '已滿'}</p>` + rows;
+};
+$('resetBtn').onclick = () => { const b = $('resetBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確認清除所有資料'; return; } try { localStorage.removeItem(KEY);  } catch (_) {} location.reload(); };
+
+// ===== 分頁、彈出 =====
+function sheet(h) { $('cardBody').innerHTML = h; $('sheet').classList.add('on'); }
+function closeSheet() { $('sheet').classList.remove('on'); }
+$('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $('tt').classList.toggle('on', b.dataset.v === 'tt'); $('rk').classList.toggle('on', b.dataset.v === 'rk');
+  document.querySelector('main').classList.toggle('tt', b.dataset.v !== 'map');
+  if (b.dataset.v === 'rk') loadBoard();
+  if (b.dataset.v === 'map') setTimeout(() => map.invalidateSize(), 50);
+});
+$('meChip').onclick = () => {
+  const ja = S.profile.lang === 'ja', g = String(S.profile.group).padStart(2, '0');
+  sheet(`<h3>${esc(S.profile.name)}</h3><p>${ja ? `${g} 号車・列車番号 3490-${g}` : `第 ${g} 節車廂・車次 3490-${g}`}</p><p>${ja ? '光の種' : '光的種子'}：${S.seeds}　${ja ? '到着' : '已到站'}：${S.done.size} / ${CONFIG.stations.length}</p><p>${natOf() === 'jp' ? '🇯🇵' : '🇹🇼'}　🤝 ${ja ? '知り合った仲間' : '認識的夥伴'}：${S.met.length}　⚡ ${ja ? '合体技' : '合體技'}：${S.bossWins}</p>
+    <button class="btn big" id="okB">${ja ? '閉じる' : '好'}</button>
+    <button class="btn alt big" id="guideB" style="margin-top:8px">📖 ${ja ? '遊び方を見る' : '看玩法說明'}</button>
+    <button class="btn alt big" id="outB" style="margin-top:8px">🚪 ${ja ? 'ログアウト' : '登出'}</button>
+    <p class="note">${ja ? 'ログアウトしても記録はこの端末に残ります。同じニックネームとグループで再ログインすると続きから遊べます。' : '登出後紀錄還會留在這支手機，用同一個暱稱和組別再登入，就能接著玩。'}</p>`);
+  $('okB').onclick = closeSheet; $('guideB').onclick = () => { closeSheet(); showGuide(); };
+  $('outB').onclick = () => { const b = $('outB'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = ja ? 'もう一度押してログアウト' : '再按一次確認登出'; return; } logout(); };
+};
+const userKey = (k, p) => `${k}-u-${p.name}-${p.group}`;
+function logout() {
+  const who = S.profile;
+  ['test', 'jiaoxi'].forEach(m => { const k = 'lanyang3490-seeds-' + m;
+    try { const raw = localStorage.getItem(k); if (raw) { const o = JSON.parse(raw); if (o.profile) localStorage.setItem(userKey(k, o.profile), raw); localStorage.removeItem(k); } } catch (_) {} });
+  location.reload();
+}
+
+// ===== 登入 =====
+let lang = 'zh', nat = 'tw', natSet = false;
+document.querySelectorAll('[data-nat]').forEach(b => b.onclick = () => { nat = b.dataset.nat; natSet = true; document.querySelectorAll('[data-nat]').forEach(x => x.classList.toggle('on', x === b)); });
+const gp = $('gp'); for (let i = 1; i <= 20; i++) gp.insertAdjacentHTML('beforeend', `<option value="${i}">第 ${String(i).padStart(2, '0')} 節車廂（3490-${String(i).padStart(2, '0')}）</option>`);
+// 掃車票鑰匙圈的 QR Code（網址帶 g=07）會自動選好組別
+{ const q = location.search.match(/[?&]g=(\d{1,2})/); if (q && +q[1] >= 1 && +q[1] <= 20) gp.value = String(+q[1]); }
+document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { lang = b.dataset.lg; if (!natSet) { nat = lang === 'ja' ? 'jp' : 'tw'; document.querySelectorAll('[data-nat]').forEach(x => x.classList.toggle('on', x.dataset.nat === nat)); } document.querySelectorAll('[data-lg]').forEach(x => x.classList.toggle('on', x === b));
+  const t = T[lang]; $('lbName').textContent = t.name; $('lbGroup').textContent = t.group; $('goBtn').textContent = t.go; $('lgNote').textContent = t.note; });
+$('nm').oninput = () => { $('err').textContent = ''; };
+$('loginForm').onsubmit = e => { e.preventDefault(); const name = $('nm').value.trim();
+  if (!name) { $('err').textContent = T[lang].needName; $('nm').focus(); return; }
+  const prof = { name, group: +gp.value, lang, nat, since: Date.now() };
+  // 以前登入過（同暱稱＋組別）就把紀錄接回來
+  let back = false;
+  ['test', 'jiaoxi'].forEach(m => { const k = 'lanyang3490-seeds-' + m, uk = userKey(k, prof);
+    try { const raw = localStorage.getItem(uk); if (raw) { const o = JSON.parse(raw); o.profile = Object.assign(o.profile || {}, { lang, nat }); localStorage.setItem(k, JSON.stringify(o)); localStorage.removeItem(uk); back = true; } } catch (_) {} });
+  if (back) return location.reload();
+  S.profile = prof; save(); $('login').classList.remove('on'); start(); };
+function fitAll() {
+  const b = L.latLngBounds([CONFIG.hotel.at, ...placed().map(s => s.at)]);
+  if (me && S.gps) b.extend(me.pos);
+  map.fitBounds(b, { padding: [50, 60], maxZoom: 17 });
+}
+function start() {
+  const g = String(S.profile.group).padStart(2, '0');
+  $('meName').textContent = S.profile.name; $('meDot').textContent = g; $('meDot').style.background = COLORS[(S.profile.group - 1) % COLORS.length];
+  $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
+  makeWalkers(); applyLang(); map.setView(CONFIG.center, 18);
+  requestAnimationFrame(loop);
+  setTimeout(pollStatus, 1500);
+  showGuide(() => {
+    if (CONFIG.test.on && !S.gps) $('gpsBtn').click(); // 測試版看完說明就定位，產生身邊的關卡
+    if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！${tx('seeds')} ${S.seeds}`);
+  });
+}
+// ===== 後台同步：每分鐘把成績傳到 Google 試算表 =====
+const MODE_NAME = CONFIG.test.on ? 'test' : 'jiaoxi';
+function uid() { if (!S.profile.uid) { S.profile.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } return S.profile.uid; }
+function sync(force) {
+  if (!CONFIG.backend || !S.profile) return;
+  if (!force && !S.dirty) return;
+  const body = JSON.stringify({ id: uid() + '-' + MODE_NAME, name: S.profile.name, group: S.profile.group, seeds: S.seeds, kills: S.kills, meets: S.met.length, boss: S.bossWins, nat: natOf(), mode: MODE_NAME });
+  try { navigator.sendBeacon(CONFIG.backend, new Blob([body], { type: 'text/plain' })); S.dirty = false; } catch (_) {}
+}
+setInterval(() => sync(false), 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sync(true); });
+
+// ===== 排行榜 =====
+let board = null;
+async function loadBoard() {
+  const ja = S.profile.lang === 'ja', out = $('rkOut');
+  $('rkTitle').textContent = ja ? 'ランキング' : '排行榜';
+  if (!CONFIG.backend) { out.innerHTML = `<div class="res">${ja ? 'ランキングはまだ設定されていません。' : '排行榜還沒設定後台網址。'}</div>`; return; }
+  sync(true);
+  if (!board) out.innerHTML = `<div class="res">${ja ? '読み込み中…' : '載入中…'}</div>`;
+  try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); applyStatus(board.status); } catch (_) { if (!board) { out.innerHTML = `<div class="res">${ja ? '読み込めませんでした。後でもう一度。' : '載入失敗，稍後再試。'}</div>`; return; } }
+  drawBoard();
+}
+function drawBoard() {
+  const ja = S.profile.lang === 'ja', myId = uid() + '-' + MODE_NAME, ps = board.players || [];
+  // 自己的最新數字以手機為準
+  const me2 = ps.find(p => p.id === myId); if (me2) Object.assign(me2, { seeds: S.seeds, kills: S.kills, meets: S.met.length, boss: S.bossWins }); else ps.push({ id: myId, name: S.profile.name, group: S.profile.group, seeds: S.seeds, kills: S.kills, meets: S.met.length, boss: S.bossWins });
+  // 車廂光度＝種子數 × 交流倍率；交流點數＝換車票人數＋合體技次數×2，每人平均 1 點倍率 +0.1，最高 ×2
+  const gs = {}; ps.forEach(p => { const g = gs[p.group] || (gs[p.group] = { group: p.group, seeds: 0, people: 0, ex: 0 }); g.seeds += +p.seeds || 0; g.ex += (+p.meets || 0) + 2 * (+p.boss || 0); g.people++; });
+  Object.values(gs).forEach(g => { g.mult = Math.round(Math.min(2, 1 + 0.1 * g.ex / Math.max(1, g.people)) * 100) / 100; g.glow = Math.round(g.seeds * g.mult); });
+  const groups = Object.values(gs).sort((a, b) => b.glow - a.glow), gmax = Math.max(1, ...groups.map(g => g.glow));
+  const top = (key) => { const list = ps.slice().sort((a, b) => (b[key] || 0) - (a[key] || 0)), rank = list.findIndex(p => p.id === myId) + 1;
+    return list.slice(0, 10).map((p, i) => `<div class="rk-row${p.id === myId ? ' me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="rk-name">${esc(p.name)}<small>${String(p.group).padStart(2, '0')}</small></span><b>${p[key] || 0}</b></div>`).join('')
+      + (rank > 10 ? `<div class="rk-row me"><span class="rk-no">${rank}</span><span class="rk-name">${esc(S.profile.name)}<small>${String(S.profile.group).padStart(2, '0')}</small></span><b>${key === 'seeds' ? S.seeds : key === 'meets' ? S.met.length : S.kills}</b></div>` : ''); };
+  const t = new Date(board.at || Date.now());
+  $('rkSub').textContent = (ja ? '更新 ' : '更新於 ') + t.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + (ja ? '・毎分更新' : '・每分鐘更新');
+  $('rkOut').innerHTML = `
+   <h3 class="rk-h">🚃 ${ja ? '車両の明るさ（光の種 × 交流倍率）' : '車廂光度（種子數 × 交流倍率）'}</h3>
+   <p class="note" style="margin:0 0 6px">${ja ? '切符交換・合体技が多いほど倍率アップ（最大 ×2）' : '換車票、合體技越多，倍率越高（最高 ×2）'}</p>
+   ${groups.map((g, i) => `<div class="rk-bar${g.group === S.profile.group ? ' me' : ''}"><span class="rk-g" style="background:${COLORS[(g.group - 1) % COLORS.length]}">${String(g.group).padStart(2, '0')}</span><div class="rk-track"><i style="width:${g.glow / gmax * 100}%;background:${COLORS[(g.group - 1) % COLORS.length]}"></i></div><b>${g.glow}</b><span class="mult">×${g.mult.toFixed(1)}</span>${i === 0 ? '👑' : ''}</div>`).join('')}
+   <h3 class="rk-h">✨ ${ja ? '個人 光の種' : '個人種子數'}</h3>${top('seeds')}
+   <h3 class="rk-h">🤝 ${ja ? '交流王（切符交換の人数）' : '交流王（換車票人數）'}</h3>${top('meets')}
+   <h3 class="rk-h">⚔️ ${ja ? 'モンスター討伐数' : '怪物砍殺數'}</h3>${top('kills')}
+   <button class="btn alt big" id="rkRe" style="margin-top:14px">🔄 ${ja ? '更新' : '重新整理'}</button>`;
+  $('rkRe').onclick = loadBoard;
+}
+setInterval(() => { if ($('rk').classList.contains('on')) loadBoard(); else pollStatus(); }, 30000);
+// 關卡燈號：每 30 秒向後台拿一次
+async function pollStatus() {
+  if (!CONFIG.backend || !S.profile) return;
+  try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); applyStatus(board.status); } catch (_) {}
+}
+function applyStatus(st) { if (!st) return; const old = JSON.stringify(S.status); S.status = st; if (JSON.stringify(st) !== old) refreshSt(); }
+
+// ===== 玩法說明（每次登入都會出現，可跳過） =====
+function showGuide(done) {
+  const ja = S.profile.lang === 'ja', g = String(S.profile.group).padStart(2, '0'), car = carSVG(COLORS[(S.profile.group - 1) % COLORS.length]);
+  const pages = [
+    { art: `<div class="g-car">${car}</div>`, zh: ['歡迎上車！', `你是第 ${g} 節車廂。在地圖上走一走，收集「光的種子」，讓 3490 列車亮起來！`], ja: ['ようこそ！', `あなたは ${g} 号車です。地図の上を歩いて「光の種」を集め、3490列車を光らせよう！`] },
+    { art: `<div class="g-row">${SEED_SVG(false)}${SEED_SVG(true)}</div>`, zh: ['採光的種子', '車廂外面的黃色圈圈裡，發光的種子點一下就能採。灰色的太遠，再走近一點。金色種子 +5！'], ja: ['光の種を集める', '車両のまわりの黄色い円の中で光っている種をタップ。灰色は遠すぎます。金色の種は +5！'] },
+    { art: `<div class="g-row"><span class="st-ic next"><span class="no">1</span>${ja ? '関門' : '大關卡'}</span></div>`, zh: ['大關卡（橘色）', '照順序到站，按「到站了！打卡」+10 顆。到「時刻表」查下一站在哪裡。'], ja: ['大関門（オレンジ）', '順番に駅へ行き「到着！チェックイン」で +10。次の駅は「時刻表」で確認。'] },
+    { art: `<div class="g-row"><span class="st-ic mini"><span class="no">?</span>${ja ? 'ホタル駅' : '螢火小站'}</span></div>`, zh: ['小關卡（紫色）', '地圖上到處都有。走到 30 公尺內跟隊友一起答題：答對 +5、答錯 +1，每個只能答一次。'], ja: ['小関門（むらさき）', '地図のあちこちにあります。30m 以内で仲間と一緒にクイズ：正解 +5、不正解 +1。'] },
+    { art: `<div class="g-row g-mon">${MONSTERS.map(m => m.svg).join('')}</div>`, zh: ['打倒怪物', '蔥蔥怪、溫泉泡泡怪、龜山島守護龜、霧氣暗影怪偷走了光！走到 20 公尺內按「對決！」，打贏 +8。'], ja: ['モンスターを倒そう', 'ネギネギ、温泉アワアワ、まもりガメ、キリカゲが光を奪った！20m 以内で「対決！」、勝てば +8。'] },
+    { art: '<div class="g-big">🔤📜💡</div>', zh: ['小關卡要分工', '每支手機只看得到一部分：有人只有題目、有人只有選項，日本夥伴有關鍵提示。大家湊在一起才答得出來！按「📣 召集隊友」可以通知同組夥伴過來。60 秒後可以「求救」看完整題目，但只拿 +2。'], ja: ['小関門はチームで', 'スマホごとに見える情報が違います：問題だけ・選択肢だけ、日本の仲間にはヒント。みんなで合わせて答えよう！「📣 仲間を呼ぶ」で同じグループに通知。60秒後に「救援」で全部見えますが +2 だけ。'] },
+    { art: '<div class="g-big">🎫🤝</div>', zh: ['交換車票', '按「🎫 交換車票」，互相掃對方手機上的車票 QR。認識新夥伴 +3，不同國籍再 +3、不同組別再 +2！'], ja: ['切符交換', '「🎫 切符交換」でお互いの切符 QR を読み取ろう。新しい仲間 +3、国籍ちがい +3、グループちがい +2！'] },
+    { art: `<div class="g-row"><div class="boss-ic" style="animation:none"><span class="crown">👑</span>${BOSS_SVG()}</div></div>`, zh: ['一起打大魔王', '紫色的「霧之大魔王」一個人打不倒！同組一起加入戰鬥，大家的攻擊扣同一條血條；集氣滿了 3 人一起按「合體大招」。60 秒內打倒，每人 +20。'], ja: ['みんなで大魔王', '紫の「霧の大魔王」は一人では倒せない！仲間と一緒にバトルに参加、攻撃は同じHPバーに。ゲージ満タンで3人同時に「合体必殺技」。60秒以内に倒せば全員 +20。'] },
+    { art: '<div class="g-big">🚃✨</div>', zh: ['車廂光度', '排行榜比的是「種子數 × 交流倍率」。換車票、合體技越多，整組倍率越高，最高 ×2！'], ja: ['車両の明るさ', 'ランキングは「光の種 × 交流倍率」。切符交換や合体技が多いほど倍率アップ、最大 ×2！'] },
+    { art: '<div class="g-big">📱</div>', zh: ['小提醒', '紀錄都存在這支手機。請用同一個瀏覽器，不要用無痕模式。走路注意安全，過馬路別看手機！'], ja: ['ご注意', '記録はこの端末に保存されます。同じブラウザを使い、シークレットモードは避けてください。歩きスマホに注意！'] },
   ];
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const s = sheet_();
-    const n = s.getLastRow() - 1;
-    const ids = n > 0 ? s.getRange(2, 1, n, 1).getValues().map(r => r[0]) : [];
-    const i = ids.indexOf(row[0]);
-    if (i >= 0) s.getRange(i + 2, 1, 1, HEAD.length).setValues([row]);
-    else s.appendRow(row);
-  } finally {
-    lock.releaseLock();
-  }
-  return json_({ ok: true });
+  let i = 0; const el = $('guide'); el.classList.add('on');
+  const close = () => { el.classList.remove('on'); el.innerHTML = ''; done && done(); };
+  const draw = () => {
+    const P = pages[i], t = ja ? P.ja : P.zh, last = i === pages.length - 1;
+    el.innerHTML = `<div class="g-card"><button class="g-skip" id="gSkip">${ja ? '説明をスキップ' : '跳過提示說明'} ›</button>
+      <div class="g-art">${P.art}</div><h3>${t[0]}</h3><p>${t[1]}</p>
+      <div class="g-dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="g-nav">${i ? `<button class="btn alt" id="gPrev">${ja ? '戻る' : '上一步'}</button>` : ''}<button class="btn" id="gNext">${last ? (ja ? 'はじめる！' : '開始玩！') : (ja ? '次へ' : '下一步')}</button></div></div>`;
+    $('gSkip').onclick = close; $('gNext').onclick = () => last ? close() : (i++, draw()); if (i) $('gPrev').onclick = () => { i--; draw(); };
+  };
+  draw();
 }
-
-// 關主回報關卡隊伍數（燈號）
-function setStatus_(d) {
-  if (String(d.pin) !== STAFF_PIN) return json_({ ok: false });
-  const mode = d.mode === 'test' ? 'test' : 'jiaoxi';
-  const st = String(Math.max(1, Math.min(20, Number(d.station) || 0)));
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const cur = JSON.parse(props.getProperty('status_' + mode) || '{}');
-    cur[st] = Math.max(0, Math.min(9, Number(d.count) || 0));
-    const txt = JSON.stringify(cur);
-    props.setProperty('status_' + mode, txt);
-    CacheService.getScriptCache().put('status_' + mode, txt, 21600);
-    CacheService.getScriptCache().remove('board_' + mode);
-  } finally {
-    lock.releaseLock();
-  }
-  return json_({ ok: true });
+// ===== 關主頁面：網址加 ?staff=1 =====
+const STAFF = /staff=1/.test(location.search);
+function staffPage() {
+  const el = document.createElement('div'); el.className = 'staff'; document.body.appendChild(el);
+  let st = null, cnt = 0; try { st = +localStorage.getItem('lanyang3490-staff-st') || null; } catch (_) {}
+  const send = () => { if (!CONFIG.backend) return toast('還沒設定後台網址');
+    navigator.sendBeacon(CONFIG.backend, new Blob([JSON.stringify({ type: 'status', mode: MODE_NAME, station: st, count: cnt, pin: CONFIG.staffPin })], { type: 'text/plain' })); };
+  const pick = () => { el.innerHTML = `<h2>🚦 關主燈號</h2><p>選擇你負責的關卡</p>${CONFIG.stations.map(x => `<button class="btn alt big st-pick" data-id="${x.id}">${x.zone} 區・第 ${x.id} 關　${esc(x.name)}</button>`).join('')}`;
+    el.querySelectorAll('.st-pick').forEach(b => b.onclick = () => { st = +b.dataset.id; try { localStorage.setItem('lanyang3490-staff-st', st); } catch (_) {} panel(); }); };
+  const panel = async () => {
+    const x = CONFIG.stations.find(y => y.id === st);
+    try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); const j = await r.json(); cnt = (j.status || {})[st] || 0; } catch (_) {}
+    const draw = () => { const full = cnt >= CONFIG.stationCap, k = full ? 'full' : cnt ? 'one' : 'free';
+      el.innerHTML = `<p class="st-name">${x.zone} 區・第 ${x.id} 關<br><b>${esc(x.name)}</b></p>
+        <div class="lamp ${k}">${cnt}<small>/ ${CONFIG.stationCap} 隊</small></div>
+        <p class="lamp-t">${full ? '🔴 已滿：其他隊伍看到不會過來' : cnt ? '🟡 還可以再來 1 隊' : '🟢 有空位'}</p>
+        <div class="st-btns"><button class="btn big" id="inB" ${full ? 'disabled' : ''}>＋ 隊伍進來</button><button class="btn alt big" id="outB2" ${cnt ? '' : 'disabled'}>－ 隊伍離開</button></div>
+        <button class="btn alt" id="chg" style="margin-top:20px">換關卡</button><p class="note">按下後約 30 秒內，所有玩家的地圖燈號會更新。</p>`;
+      $('inB').onclick = () => { cnt = Math.min(CONFIG.stationCap, cnt + 1); send(); draw(); };
+      $('outB2').onclick = () => { cnt = Math.max(0, cnt - 1); send(); draw(); };
+      $('chg').onclick = pick; };
+    draw();
+  };
+  const pin = () => { el.innerHTML = `<h2>🚦 關主燈號</h2><p>請輸入關主密碼</p><input id="pinIn" inputmode="numeric" type="password"><button class="btn big" id="pinGo">進入</button>`;
+    $('pinGo').onclick = () => { if ($('pinIn').value === CONFIG.staffPin) { st ? panel() : pick(); } else toast('密碼錯誤'); }; };
+  pin();
 }
-function status_(mode) {
-  const c = CacheService.getScriptCache().get('status_' + mode);
-  if (c) return JSON.parse(c);
-  const txt = PropertiesService.getScriptProperties().getProperty('status_' + mode) || '{}';
-  CacheService.getScriptCache().put('status_' + mode, txt, 21600);
-  return JSON.parse(txt);
+if (STAFF) staffPage();
+else if (S.profile) start(); else $('login').classList.add('on');
 }
-
-// 排行榜讀取（15 秒快取，200 人一起看也不會卡）
-function doGet(e) {
-  const mode = (e && e.parameter && e.parameter.mode) === 'test' ? 'test' : 'jiaoxi';
-  if (e && e.parameter && e.parameter.boss) return json_(bossCount_(mode, e.parameter.g, e.parameter.boss));
-  if (e && e.parameter && e.parameter.call) return json_({ calls: calls_(mode, e.parameter.g) });
-  const cache = CacheService.getScriptCache();
-  const key = 'board_' + mode;
-  const hit = cache.get(key);
-  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
-  const s = sheet_();
-  const n = s.getLastRow() - 1;
-  const rows = n > 0 ? s.getRange(2, 1, n, HEAD.length).getValues() : [];
-  const players = rows
-    .filter(r => r[0] && r[5] === mode)
-    .map(r => ({ id: r[0], name: r[1], group: r[2], seeds: r[3], kills: r[4], meets: r[7] || 0, boss: r[8] || 0, nat: r[9] || '' }));
-  const body = JSON.stringify({ at: Date.now(), players: players, status: status_(mode) });
-  cache.put(key, body, 15);
-  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
-}
-
-// 合體技：同組玩家按下「合體技」時記錄下來，30 秒內有幾個人按
-const BOSS_WINDOW = 30000;
-function bossKey_(mode, g, b) { return 'boss_' + mode + '_' + String(Number(g) || 0) + '_' + String(b).slice(0, 30); }
-function bossJoin_(d) {
-  const mode = d.mode === 'test' ? 'test' : 'jiaoxi', key = bossKey_(mode, d.g, d.b), now = Date.now();
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const cache = CacheService.getScriptCache();
-    const list = JSON.parse(cache.get(key) || '[]').filter(x => now - x.t < BOSS_WINDOW && x.id !== d.id);
-    list.push({ id: String(d.id).slice(0, 40), t: now });
-    cache.put(key, JSON.stringify(list), 120);
-  } finally {
-    lock.releaseLock();
-  }
-  return json_({ ok: true });
-}
-function bossCount_(mode, g, b) {
-  const now = Date.now();
-  const list = JSON.parse(CacheService.getScriptCache().get(bossKey_(mode, g, b)) || '[]').filter(x => now - x.t < BOSS_WINDOW);
-  return { n: list.length };
-}
-
-// 一起打大魔王：同組共用一條血條（每 2.5 秒同步一次）
-const RAID_HP = 600, RAID_ULT = 200, RAID_LIFE = 90000, RAID_ULT_WIN = 3000;
-function raid_(d) {
-  const mode = d.mode === 'test' ? 'test' : 'jiaoxi';
-  const key = 'raid_' + mode + '_' + String(Number(d.g) || 0) + '_' + String(d.b).slice(0, 30);
-  const now = Date.now(), name = String(d.name || '').slice(0, 12), id = String(d.id || '').slice(0, 40);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  let st;
-  try {
-    const cache = CacheService.getScriptCache();
-    st = JSON.parse(cache.get(key) || 'null');
-    if (!st || (now - st.start > RAID_LIFE && !(st.dead && now - st.deadAt < 60000))) {
-      st = { hp: RAID_HP, max: RAID_HP, start: now, hits: [], seq: 0, ults: [], who: [], dead: false, deadAt: 0 };
-    }
-    if (!st.dead) {
-      const dmg = Math.max(0, Math.min(14, Number(d.dmg) || 0));
-      if (name && st.who.indexOf(name) < 0) st.who.push(name);
-      if (dmg) { st.hp = Math.max(0, st.hp - dmg); st.hits.push({ s: ++st.seq, n: name, d: dmg }); }
-      if (d.ult) {
-        st.ults = st.ults.filter(u => now - u.t < RAID_ULT_WIN && u.id !== id);
-        st.ults.push({ id: id, t: now });
-        if (st.ults.length >= 3) { st.ults = []; st.hp = Math.max(0, st.hp - RAID_ULT); st.hits.push({ s: ++st.seq, n: '⚡ULT', d: RAID_ULT }); }
-      }
-      if (st.hp <= 0) { st.dead = true; st.deadAt = now; }
-      st.hits = st.hits.slice(-30);
-      cache.put(key, JSON.stringify(st), 300);
-    }
-  } finally {
-    lock.releaseLock();
-  }
-  return json_({ ok: true, hp: st.hp, max: st.max, start: st.start, hits: st.hits, who: st.who, dead: st.dead });
-}
-
-// 召集隊友：同組最近 3 分鐘的召集，手機每 10 秒來拿一次
-const CALL_LIFE = 180000;
-function callKey_(mode, g) { return 'call_' + mode + '_' + String(Number(g) || 0); }
-function calls_(mode, g) {
-  const now = Date.now();
-  return JSON.parse(CacheService.getScriptCache().get(callKey_(mode, g)) || '[]').filter(c => now - c.t < CALL_LIFE);
-}
-function call_(d) {
-  const mode = d.mode === 'test' ? 'test' : 'jiaoxi', key = callKey_(mode, d.g), now = Date.now();
-  const at = Array.isArray(d.at) ? [Number(d.at[0]) || 0, Number(d.at[1]) || 0] : [0, 0];
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const list = calls_(mode, d.g).filter(c => !(c.id === d.id && c.poi === d.poi));
-    list.push({ id: String(d.id).slice(0, 40), name: String(d.name || '').slice(0, 12), poi: String(d.poi).slice(0, 40), zh: String(d.zh || '').slice(0, 30), ja: String(d.ja || '').slice(0, 30), at: at, t: now });
-    CacheService.getScriptCache().put(key, JSON.stringify(list.slice(-10)), 300);
-  } finally {
-    lock.releaseLock();
-  }
-  return json_({ ok: true });
-}
+</script>
+</body>
+</html>
