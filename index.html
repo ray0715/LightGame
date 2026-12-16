@@ -446,6 +446,20 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .ph-grid figcaption{font-size:12px;padding:4px 6px;line-height:1.4;color:var(--ink)}
 .ph-view{position:fixed;inset:0;z-index:8000;background:rgba(10,15,35,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;color:#fff;text-align:center}
 .ph-view img{max-width:100%;max-height:78vh;border-radius:12px}.ph-view figcaption{margin-top:10px;font-size:15px}
+.login .langs button small{display:block;font-size:12px;opacity:.75;font-weight:400}.login .langs button{line-height:1.25;padding-top:6px;padding-bottom:6px;min-height:52px}
+
+.rk-mine{background:linear-gradient(135deg,#1A2A55,#2E4A86);color:var(--warm);border-radius:16px;padding:10px 14px;text-align:center;margin-bottom:10px;border:2px solid rgba(255,210,122,.6)}.rk-mine b{color:var(--gold);font-size:18px}
+.rk-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#FFF8E7;padding:4px;border-radius:16px;border:2px solid #F0E2BF}
+.rk-tabs button{border:0;background:none;border-radius:12px;padding:6px 2px;font:700 13px Huninn,sans-serif;color:#6B7593;min-height:48px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.rk-tabs button span{font-size:18px}.rk-tabs button.on{background:var(--night);color:var(--gold)}
+.rk-hint{margin:8px 2px}.rk-bar .rk-no{width:26px;text-align:center;flex:none}
+
+.ph-tasks{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.ph-task{flex:none;width:96px;scroll-snap-align:start;border:2px solid #F0E2BF;background:#fff;border-radius:16px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.ph-task .i{font-size:28px;line-height:1.1}.ph-task b{font-size:13px;line-height:1.3;text-align:center}.ph-task small{font-size:12px;color:#C98A1C;font-weight:700}
+.ph-task.on{border-color:var(--gold2);background:#FFF1C8;box-shadow:0 0 0 3px rgba(245,184,65,.35)}.ph-task.done small{color:#2A8A52}.ph-task.done{opacity:.75}
+.ph-desc{font-size:14px;line-height:1.55;background:#FFF8E7;border-radius:12px;padding:8px 10px;margin:2px 0 4px}.ph-desc .pts{color:#C98A1C;margin-left:6px}
+.qimg{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:14px;margin:4px 0 10px;border:2px solid #F0E2BF;background:#EEE}
 </style>
 </head>
 <body>
@@ -498,10 +512,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
  <div class="kv-title"><small id="lgOrg">國際扶輪3490地區扶青社・第37屆地區年會</small><h1 id="lgTitle">蘭陽停靠站</h1><div class="kv-line"></div><p class="sub" id="lgSub">扶青第 37 站，看見每道光</p></div>
  <div class="kv-gap"></div>
  <form id="loginForm" novalidate>
-  <label>語言／言語</label>
-  <div class="langs"><button type="button" data-lg="zh" class="on">中文</button><button type="button" data-lg="ja">日本語</button></div>
-  <label>國籍／国籍</label>
-  <div class="langs"><button type="button" data-nat="tw" class="on">🇹🇼 台灣</button><button type="button" data-nat="jp">🇯🇵 日本</button></div>
+  <label>你從哪裡來？／どこから来ましたか？</label>
+  <div class="langs"><button type="button" data-lg="zh" class="on">🇹🇼 台灣<small>中文</small></button><button type="button" data-lg="ja">🇯🇵 日本<small>日本語</small></button></div>
   <label for="nm" id="lbName">暱稱</label>
   <input id="nm" maxlength="12" autocomplete="nickname" placeholder="例如：小光">
   <label for="gp" id="lbGroup">組別（車廂）</label>
@@ -510,7 +522,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
   <button class="btn big" type="submit" id="goBtn">出發！</button>
   <div class="inapp" id="inApp" hidden></div>
   <button type="button" class="btn alt big" id="instBtn" hidden>📲 加到主畫面（全螢幕玩）</button>
-  <p class="note" id="lgNote">資料只存在這支手機，不會上傳。</p>
+  <p class="note" id="lgNote">紀錄會自動備份。換手機時，輸入一樣的暱稱和組別就能找回。</p>
  </form>
 </div>
 </div>
@@ -547,8 +559,8 @@ const CONFIG = {
 };
 const COLORS = ['#FF7A7A','#FF9F43','#F7C948','#7ED957','#3CC6A8','#4AB3F4','#5B8DEF','#9B7CF2','#E57ADB','#FF6F91','#C98B5C','#8BC34A','#00BCD4','#3F51B5','#E91E63','#FF5722','#795548','#607D8B','#26A69A','#AB47BC'];
 const T = {
-  zh: { demo:'示範模式：點地圖讓車廂走過去', gpsMode:'GPS 模式：跟著你走', gps:'📍 改用 GPS', back:'🧪 回示範模式', pin:'📌 座標', toJx:'🏯 切到礁溪正式版', toTest:'🧪 切到附近測試版', seeds:'光的種子', arrive:'🚉 到站了！打卡', name:'暱稱', group:'組別（車廂）', go:'出發！', note:'資料只存在這支手機，不會上傳。', needName:'請輸入暱稱', far:'再走近一點才採得到', got:'採到光的種子', gold:'金色光的種子！', welcome:'歡迎回來' },
-  ja: { demo:'デモ：地図をタップして移動', gpsMode:'GPS モード', gps:'📍 GPS を使う', back:'🧪 デモに戻る', pin:'📌 座標', toJx:'🏯 礁渓本番へ', toTest:'🧪 近くでテスト', seeds:'光の種', arrive:'🚉 到着！チェックイン', name:'ニックネーム', group:'グループ（車両）', go:'出発！', note:'データはこの端末にだけ保存されます。', needName:'ニックネームを入力してください', far:'もう少し近づいてください', got:'光の種をゲット', gold:'金色の光の種！', welcome:'おかえりなさい' },
+  zh: { demo:'示範模式：點地圖讓車廂走過去', gpsMode:'GPS 模式：跟著你走', gps:'📍 改用 GPS', back:'🧪 回示範模式', pin:'📌 座標', toJx:'🏯 切到礁溪正式版', toTest:'🧪 切到附近測試版', seeds:'光的種子', arrive:'🚉 到站了！打卡', name:'暱稱', group:'組別（車廂）', go:'出發！', note:'紀錄會自動備份。換手機時，輸入一樣的暱稱和組別就能找回。', needName:'請輸入暱稱', far:'再走近一點才採得到', got:'採到光的種子', gold:'金色光的種子！', welcome:'歡迎回來' },
+  ja: { demo:'デモ：地図をタップして移動', gpsMode:'GPS モード', gps:'📍 GPS を使う', back:'🧪 デモに戻る', pin:'📌 座標', toJx:'🏯 礁渓本番へ', toTest:'🧪 近くでテスト', seeds:'光の種', arrive:'🚉 到着！チェックイン', name:'ニックネーム', group:'グループ（車両）', go:'出発！', note:'記録は自動でバックアップされます。機種変更時は同じニックネームとグループで復元できます。', needName:'ニックネームを入力してください', far:'もう少し近づいてください', got:'光の種をゲット', gold:'金色の光の種！', welcome:'おかえりなさい' },
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -560,14 +572,14 @@ const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: 
 const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
 function save() {
   S.dirty = true;
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, bossWon: S.bossWon, bossWins: S.bossWins, photoN: S.photoN || 0, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, bossWon: S.bossWon, bossWins: S.bossWins, photoN: S.photoN || 0, photoTasks: S.photoTasks || [], modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
     stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
 }
 const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
 if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
-  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.trN = SAVED.trN || 0; S.topic = SAVED.topic ?? null; S.topicsDone = SAVED.topicsDone || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.photoN = SAVED.photoN || 0; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.trN = SAVED.trN || 0; S.topic = SAVED.topic ?? null; S.topicsDone = SAVED.topicsDone || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.photoN = SAVED.photoN || 0; S.photoTasks = SAVED.photoTasks || []; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
   if (CONFIG.test.on && (SAVED.v !== 3 || (SAVED.stations && SAVED.stations.length !== CONFIG.test.count))) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
@@ -625,7 +637,7 @@ function step(w, dt) {
 
 // ===== 上下半場與關卡狀態 =====
 const placed = () => CONFIG.stations.filter(s => s.at);
-let CFG = {}; // 後台設定（暫停、上下半場、開放的小遊戲、公告）
+let cfgLoaded = false, CFG = {}; // 後台設定（暫停、上下半場、開放的小遊戲、公告）
 function half() { const q = location.search.match(/half=(1|2)/); if (q) return +q[1]; if (CFG.half === 1 || CFG.half === 2) return CFG.half; return Date.now() < Date.parse(CONFIG.half2At) ? 1 : 2; }
 function myZone(g = S.profile?.group || 1) { const first = g <= 10 ? 'A' : 'B'; return half() === 1 ? first : (first === 'A' ? 'B' : 'A'); }
 const isOpen = s => s.zone === myZone();
@@ -712,40 +724,50 @@ function bumpHud() { $('seedN').textContent = S.seeds; const h = $('hud'); h.cla
 
 // ===== 小關卡題庫（中／日）：q=題目 o=選項 a=正確選項 e=解說；選項是字串時中日共用 =====
 const QUIZ = [
-  { q: ['礁溪最有名的是什麼？', '礁渓で一番有名なものは？'], o: [['溫泉', '温泉'], ['雪景', '雪景色'], ['沙漠', '砂漠']], a: 0, e: ['礁溪是少見的平地溫泉。', '礁渓は珍しい平地の温泉地です。'] },
-  { q: ['礁溪溫泉被稱為「美人湯」，泉質是？', '「美人の湯」と呼ばれる礁渓温泉の泉質は？'], o: [['碳酸氫鈉泉', '炭酸水素ナトリウム泉'], ['硫磺泉', '硫黄泉'], ['鐵泉', '鉄泉']], a: 0, e: ['無色無味，泡完皮膚滑滑的。', '無色無臭で、肌がすべすべになります。'] },
-  { q: ['泡溫泉前應該先做什麼？', '温泉に入る前にすることは？'], o: [['把身體洗乾淨', '体を洗う'], ['喝一杯酒', 'お酒を飲む'], ['跑步', '走る']], a: 0, e: ['先洗乾淨再入池，是台日共通的禮儀。', '体を洗ってから入るのが台湾と日本共通のマナーです。'] },
-  { q: ['宜蘭的舊名「噶瑪蘭」來自？', '宜蘭の旧名「カバラン（噶瑪蘭）」の由来は？'], o: [['原住民族的名字', '先住民族の名前'], ['一種花', '花の名前'], ['一條河', '川の名前']], a: 0, e: ['來自噶瑪蘭族。', 'カバラン族に由来します。'] },
-  { q: ['宜蘭外海那座像烏龜的島叫什麼？', '宜蘭の沖にある亀の形の島は？'], o: [['龜山島', '亀山島'], ['綠島', '緑島'], ['蘭嶼', '蘭嶼']], a: 0, e: ['從礁溪、頭城海邊就看得到。', '礁渓や頭城の海辺から見えます。'] },
-  { q: ['宜蘭有名的蔥產自哪裡？', '宜蘭の有名なネギの産地は？'], o: [['三星', '三星'], ['礁溪', '礁渓'], ['頭城', '頭城']], a: 0, e: ['三星蔥又香又嫩。', '三星ネギは香りがよく柔らかいです。'] },
-  { q: ['從台北走國道5號到宜蘭，會經過哪條長隧道？', '台北から国道5号で宜蘭へ行くとき通る長いトンネルは？'], o: [['雪山隧道', '雪山トンネル'], ['玉山隧道', '玉山トンネル'], ['阿里山隧道', '阿里山トンネル']], a: 0, e: ['雪山隧道全長約 12.9 公里。', '雪山トンネルは全長約 12.9 km です。'] },
-  { q: ['宜蘭國際童玩藝術節在哪裡舉辦？', '宜蘭国際童玩芸術祭の会場は？'], o: [['冬山河親水公園', '冬山河親水公園'], ['礁溪溫泉公園', '礁渓温泉公園'], ['羅東夜市', '羅東夜市']], a: 0, e: ['夏天的玩水盛會。', '夏の水遊びの一大イベントです。'] },
-  { q: ['礁溪協天廟主要供奉哪一位？', '礁渓協天廟に主に祀られているのは？'], o: [['關聖帝君', '関聖帝君（関羽）'], ['媽祖', '媽祖'], ['土地公', '土地公']], a: 0, e: ['協天廟主祀關聖帝君。', '協天廟の主神は関聖帝君です。'] },
-  { q: ['宜蘭名產「牛舌餅」的形狀像什麼？', '宜蘭名物「牛舌餅」の形は何に似ている？'], o: [['牛的舌頭', '牛の舌'], ['月亮', '月'], ['星星', '星']], a: 0, e: ['長長扁扁，就像牛舌頭。', '細長く平たい形が牛の舌に似ています。'] },
-  { q: ['宜蘭位在台灣的哪一邊？', '宜蘭は台湾のどのあたり？'], o: [['東北部', '北東部'], ['西南部', '南西部'], ['正中央', '中央']], a: 0, e: ['宜蘭在台灣東北部的蘭陽平原。', '宜蘭は台湾北東部の蘭陽平原にあります。'] },
-  { q: ['扶輪社（Rotary）創立於哪一年？', 'ロータリークラブが創立されたのは？'], o: ['1905', '1950', '1968'], a: 0, e: ['1905 年創立於美國芝加哥。', '1905 年、アメリカ・シカゴで創立。'] },
-  { q: ['扶輪社的創辦人是誰？', 'ロータリーの創始者は？'], o: [['保羅・哈理斯', 'ポール・ハリス'], ['愛迪生', 'エジソン'], ['林肯', 'リンカーン']], a: 0, e: ['Paul Harris，一位律師。', '弁護士のポール・ハリスです。'] },
-  { q: ['第一個扶輪青年服務團（Rotaract）成立於哪一年？', '最初のローターアクトクラブができたのは？'], o: ['1968', '1905', '2000'], a: 0, e: ['1968 年成立於美國。', '1968 年にアメリカで誕生しました。'] },
-  { q: ['Rotaract 這個字是由哪兩個字組成？', '「Rotaract」はどの2語の組み合わせ？'], o: ['Rotary + Action', 'Rotate + Act', 'Road + Track'], a: 0, e: ['扶輪＋行動。', 'ロータリー＋アクションです。'] },
-  { q: ['扶輪的座右銘「超我服務」英文是？', 'ロータリーのモットー「超我の奉仕」の英語は？'], o: ['Service Above Self', 'Time Is Money', 'Just Do It'], a: 0, e: ['Service Above Self。', 'Service Above Self です。'] },
-  { q: ['扶輪「四大考驗」的第一問是？', 'ロータリーの「四つのテスト」の最初の問いは？'], o: [['是否屬實', '真実かどうか'], ['是否賺錢', '儲かるかどうか'], ['是否好玩', '楽しいかどうか']], a: 0, e: ['第一問：是否屬實？', '一つ目は「真実かどうか」です。'] },
-  { q: ['扶輪的標誌是什麼形狀？', 'ロータリーのマークの形は？'], o: [['齒輪', '歯車'], ['火車頭', '機関車'], ['星星', '星']], a: 0, e: ['金色的齒輪。', '金色の歯車です。'] },
-  { q: ['「扶青」是哪個名稱的簡稱？', '「扶青」は何の略？'], o: [['扶輪青年服務團', 'ローターアクトクラブ'], ['扶輪青年旅行團', 'ロータリー青年旅行団'], ['扶手青年會', '手すり青年会']], a: 0, e: ['扶青＝扶輪青年服務團（Rotaract）。', '扶青＝ローターアクトクラブのことです。'] },
-  { q: ['這次年會「蘭陽停靠站」是扶青第幾站？', '今回の年次大会「蘭陽停靠站」はローターアクトの第何駅？'], o: ['37', '30', '3490'], a: 0, e: ['扶青第 37 站，看見每道光！', '第 37 駅、すべての光を見つけよう！'] },
-  { q: ['我們這列火車的車次（地區編號）是？', '私たちの列車番号（地区番号）は？'], o: ['3490', '2700', '1968'], a: 0, e: ['國際扶輪 3490 地區。', '国際ロータリー第 3490 地区です。'] },
-  { q: ['一起來交流的日本扶青夥伴來自哪個地區？', '一緒に交流する日本のローターアクターはどの地区？'], o: ['2700', '3490', '1905'], a: 0, e: ['歡迎 2700 地區的朋友！', '2700 地区の皆さん、ようこそ！'] },
-  { q: ['日文「ありがとう」是什麼意思？', '中国語の「謝謝（シエシエ）」の意味は？'], o: [['謝謝', 'ありがとう'], ['你好', 'こんにちは'], ['再見', 'さようなら']], a: 0, e: ['謝謝＝ありがとう。', '謝謝＝ありがとう。'] },
-  { q: ['日文「おいしい」是什麼意思？', '中国語の「好吃（ハオチー）」の意味は？'], o: [['好吃', 'おいしい'], ['好熱', '暑い'], ['好累', '疲れた']], a: 0, e: ['好吃＝おいしい。', '好吃＝おいしい。'] },
-  { q: ['車站的「月台」，日文叫什麼？', '中国語の「月台」は日本語で？'], o: ['ホーム', '切符', '改札'], a: 0, e: ['月台＝ホーム；車票＝切符；剪票口＝改札。', '月台＝ホーム、車票＝切符、剪票口＝改札。'] },
-  { q: ['台灣最高的山是？', '台湾で一番高い山は？'], o: [['玉山', '玉山'], ['雪山', '雪山'], ['合歡山', '合歓山']], a: 0, e: ['玉山約 3,952 公尺，比富士山還高。', '玉山は約 3,952 m で富士山より高いです。'] },
-  { q: ['日本最高的山是？', '日本で一番高い山は？'], o: [['富士山', '富士山'], ['阿蘇山', '阿蘇山'], ['高尾山', '高尾山']], a: 0, e: ['富士山約 3,776 公尺。', '富士山は約 3,776 m です。'] },
-  { q: ['珍珠奶茶起源於哪裡？', 'タピオカミルクティー発祥の地は？'], o: [['台灣', '台湾'], ['日本', '日本'], ['美國', 'アメリカ']], a: 0, e: ['台灣之光！', '台湾生まれです！'] },
-  { q: ['日本的貨幣單位是？', '日本の通貨単位は？'], o: [['日圓', '円'], ['新台幣', '台湾ドル'], ['美元', '米ドル']], a: 0, e: ['日本用日圓，台灣用新台幣。', '日本は円、台湾は台湾ドルです。'] },
-  { q: ['「7-ELEVEN」這個名字原本的意思是？', '「セブン-イレブン」の名前の由来は？'], o: [['早上7點營業到晚上11點', '朝7時から夜11時まで営業'], ['7樓11號', '7階11号室'], ['7個人開了11天', '7人で11日間営業']], a: 0, e: ['以前的營業時間是 7 點到 11 點。', '昔の営業時間が 7 時〜23 時だったからです。'] },
-  { q: ['一般說彩虹有幾種顏色？', '虹は一般に何色と言われる？'], o: ['7', '5', '10'], a: 0, e: ['紅橙黃綠藍靛紫。', '赤・橙・黄・緑・青・藍・紫の7色。'] },
-  { q: ['光一秒鐘大約可以繞地球幾圈？', '光は1秒で地球を約何周できる？'], o: [['約 7 圈半', '約 7 周半'], ['1 圈', '1 周'], ['100 圈', '100 周']], a: 0, e: ['光速約每秒 30 萬公里。', '光の速さは秒速約 30 万 km です。'] },
-  { q: ['夏天夜晚會自己發光的小昆蟲是？', '夏の夜に自分で光る小さな虫は？'], o: [['螢火蟲', 'ホタル'], ['蜜蜂', 'ミツバチ'], ['蝴蝶', 'チョウ']], a: 0, e: ['螢火蟲用光來找同伴。', 'ホタルは光で仲間を探します。'] },
-  { q: ['植物用光把水和二氧化碳變成養分，叫做？', '植物が光で水と二酸化炭素から栄養を作ることを？'], o: [['光合作用', '光合成'], ['蒸發作用', '蒸発'], ['呼吸作用', '呼吸']], a: 0, e: ['光的種子也靠光長大！', '光の種も光で育ちます！'] },
+  // ===== 各社小知識（題目來自各社提供的介紹資料；a 是正確答案的位置，選項顯示時會打亂）=====
+  // 三重
+  { q: ['三重扶青社是台灣第幾個成立的扶青社？', '三重ローターアクトクラブは台湾で何番目にできたクラブ？'], o: [['第 2 個', '2番目'], ['第 1 個', '1番目'], ['第 10 個', '10番目']], a: 0, e: ['1984 年成立，是台灣第二個扶青社，今年第 43 屆。', '1984年設立、台湾で2番目のクラブで今年43期目です。'] },
+  { q: ['三重扶青社最近慶祝了第幾次例會？', '三重ローターアクトが最近お祝いしたのは何回目の例会？'], o: [['第 1000 次', '1000回目'], ['第 100 次', '100回目'], ['第 500 次', '500回目']], a: 0, e: ['授證 42 週年暨第 1000 次例會！', '認証42周年＆1000回目の例会でした！'] },
+  { img: 'sanchung_vr', q: ['三重扶青社用什麼方式體驗失智者的視角？', '三重ローターアクトは何を使って認知症の人の視点を体験した？'], o: [['VR 虛擬實境', 'VR（バーチャルリアリティ）'], ['看電影', '映画を見る'], ['讀小說', '小説を読む']], a: 0, e: ['了解認知障礙症，並用 VR 體驗他們眼中的世界。', '認知症を学び、VRでその視点を体験しました。'] },
+  // 土城
+  { q: ['土城扶青社成立於哪一年？', '土城ローターアクトクラブができたのは何年？'], o: ['1984', '1994', '2004'], a: 0, e: ['1984 年 5 月 20 日成立，是 3490 地區歷史第二悠久的扶青社。', '1984年5月20日設立、3490地区で2番目に歴史のあるクラブです。'] },
+  { img: 'tucheng_blood', q: ['土城扶青社每年都和土城扶輪社合辦什麼活動？', '土城ローターアクトが毎年ロータリーと一緒に行う活動は？'], o: [['捐血活動', '献血活動'], ['路跑', 'マラソン'], ['淨灘', 'ビーチ清掃']], a: 0, e: ['每年合辦捐血，一袋熱血救人一命。', '毎年一緒に献血活動を行っています。'] },
+  { img: 'tucheng_ball', q: ['土城扶青社已經連續 3 年舉辦哪一種服務？', '土城ローターアクトが3年連続で行っているサービスは？'], o: [['星兒籃球', '自閉症の子どもとのバスケットボール'], ['海灘排球', 'ビーチバレー'], ['圍棋比賽', '囲碁大会']], a: 0, e: ['陪伴星兒（自閉症兒童）一起打籃球。', '自閉症の子どもたちと一緒にバスケットボールを楽しみます。'] },
+  // 宜蘭
+  { img: 'yilan_33', q: ['在地的宜蘭扶青社成立於哪一年？', '地元・宜蘭ローターアクトクラブができたのは何年？'], o: ['1993', '2013', '1983'], a: 0, e: ['1993 年夏天成立，前身是宜蘭扶青團。', '1993年の夏に設立、前身は宜蘭ローターアクト団です。'] },
+  { q: ['宜蘭扶青社今年是第幾屆？', '宜蘭ローターアクトは今年で何期目？'], o: ['33', '23', '43'], a: 0, e: ['第 33 屆授證「蘭陽風華 旗承三三」。', '第33期の認証式「蘭陽風華 旗承三三」。'] },
+  { img: 'yilan_uncle', q: ['宜蘭扶青社都怎麼親切地稱呼輔導母社的扶輪社友？', '宜蘭ローターアクトは指導するロータリアンを何と呼んでいる？'], o: ['Uncle', 'Boss', 'Teacher'], a: 0, e: ['在 Uncle 們的關懷下，服務踏遍蘭陽平原。', 'Uncleたちに見守られ、蘭陽平原中でサービスを行っています。'] },
+  // 新莊中央
+  { q: ['新莊中央扶青社是 3490 地區第幾個扶青社？', '新荘中央ローターアクトは3490地区で何番目のクラブ？'], o: [['第 8 個', '8番目'], ['第 1 個', '1番目'], ['第 20 個', '20番目']], a: 0, e: ['2007 年成立，3490 地區第八個扶青社，今年第 20 屆。', '2007年設立、3490地区8番目のクラブで今年20期目です。'] },
+  { img: 'hc_mirror', q: ['新莊中央扶青社和友社一起到社區擦拭什麼？', '新荘中央ローターアクトが仲間と地域でみがいたものは？'], o: [['道路反光鏡', 'カーブミラー'], ['公車站牌', 'バス停の看板'], ['路燈', '街灯']], a: 0, e: ['「反光鏡路跑」：邊跑邊把社區反光鏡擦亮！', '「カーブミラー・ラン」で地域のミラーをピカピカに！'] },
+  { img: 'hc_fire', q: ['新莊中央扶青社帶小朋友去哪裡學消防知識？', '新荘中央ローターアクトが子どもたちと消防を学んだ場所は？'], o: [['防災教育體驗館', '防災教育体験館'], ['動物園', '動物園'], ['天文館', 'プラネタリウム']], a: 0, e: ['陪貴格教會的小朋友一起增加消防小知識。', '教会の子どもたちと防災・消防について学びました。'] },
+  // 漢林
+  { q: ['漢林扶青社由幾個扶輪社共同輔導？', '漢林ローターアクトはいくつのロータリークラブに指導されている？'], o: [['4 個', '4つ'], ['1 個', '1つ'], ['2 個', '2つ']], a: 0, e: ['樹林、鶯歌、樹林芳園、大漢溪四個扶輪社共同輔導。', '樹林・鶯歌・樹林芳園・大漢渓の4クラブが指導しています。'] },
+  { img: 'hanlin_hair', q: ['漢林扶青社的愛心義賣，社員多提供了什麼服務？', '漢林ローターアクトのチャリティーバザーで、メンバーが提供したサービスは？'], o: [['愛心義剪（剪頭髮）', 'チャリティーヘアカット'], ['按摩', 'マッサージ'], ['算命', '占い']], a: 0, e: ['會剪髮的社員擺攤，為樹林鄉親義剪。', '美容師のメンバーが出店し、地域の人の髪を切りました。'] },
+  { q: ['漢林扶青社冬天邀請 80 年老店老闆教大家做什麼？', '漢林ローターアクトが冬に80年の老舗の店主から教わったのは？'], o: [['搓湯圓', '湯圓（白玉だんご）づくり'], ['包水餃', '水餃子づくり'], ['做鳳梨酥', 'パイナップルケーキづくり']], a: 0, e: ['還學到湯圓和元宵的差別！', '湯圓と元宵の違いも教わりました！'] },
+  // 福爾摩莎
+  { q: ['福爾摩莎扶青社最大的特色是？', 'フォルモサ・ローターアクトの一番の特徴は？'], o: [['3490 第一個英語扶青社', '3490地区初の英語クラブ'], ['3490 第一個日語扶青社', '3490地区初の日本語クラブ'], ['只收運動員', 'スポーツ選手だけのクラブ']], a: 0, e: ['2008 年成立，以英語交流為特色。', '2008年設立、英語での交流が特徴です。'] },
+  { q: ['福爾摩莎扶青社今年邁入第幾屆？', 'フォルモサ・ローターアクトは今年で何期目？'], o: ['19', '9', '29'], a: 0, e: ['今年邁入第 19 屆！', '今年で19期目です！'] },
+  { img: 'formosa_pet', q: ['福爾摩莎和友社合辦過可以帶毛小孩參加的什麼活動？', 'フォルモサが仲間と開いた、ペットと参加できるイベントは？'], o: [['寵物野餐', 'ペットピクニック'], ['寵物選美', 'ペットコンテスト'], ['寵物馬拉松', 'ペットマラソン']], a: 0, e: ['五個扶青社一起辦寵物野餐。', '5つのクラブ合同でペットピクニックを開きました。'] },
+  // 三東湧蓮
+  { q: ['三東湧蓮扶青社社員的平均年齡大約幾歲？', '三東湧蓮ローターアクトのメンバーの平均年齢は約何歳？'], o: [['23 歲', '23歳'], ['33 歲', '33歳'], ['43 歲', '43歳']], a: 0, e: ['平均約 23 歲，是很年輕的社！', '平均約23歳のとても若いクラブです！'] },
+  { q: ['三東湧蓮扶青社 2020 年以前叫什麼名字？', '三東湧蓮ローターアクトの2020年以前の名前は？'], o: [['三東湧蓮扶青團', '三東湧蓮ローターアクト団'], ['三重東區青年會', '三重東区青年会'], ['蘆洲青年社', '蘆洲青年クラブ']], a: 0, e: ['2015 年成立，2020 年改名為扶青社。', '2015年設立、2020年にクラブへ改名しました。'] },
+  { img: 'sdyl_ramune', q: ['三東湧蓮扶青社的職業例會參觀了什麼工廠？', '三東湧蓮ローターアクトの職業例会で見学した工場は？'], o: [['彈珠汽水工廠', 'ラムネ工場'], ['巧克力工廠', 'チョコレート工場'], ['汽車工廠', '自動車工場']], a: 0, e: ['還體驗了 3D 咖啡拉花！', '3Dラテアートも体験しました！'] },
+  // 基隆
+  { img: 'keelung_bday', q: ['基隆扶青社每個月都會替誰慶祝？', '基隆ローターアクトが毎月お祝いするのは？'], o: [['當月壽星', 'その月の誕生日の人'], ['社長', '会長'], ['新社員', '新メンバー']], a: 0, e: ['唱生日歌、分享蛋糕：在這裡你不是一個人。', '歌とケーキでお祝い。ここではひとりじゃない。'] },
+  { img: 'keelung_senior', q: ['基隆扶青社的「正式交流」主要向誰學習？', '基隆ローターアクトの「正式な交流」で主に学ぶ相手は？'], o: [['扶輪前輩', 'ロータリーの先輩'], ['網紅', 'インフルエンサー'], ['外國老師', '外国人の先生']], a: 0, e: ['聽前輩走過的人生路，重新思考自己的方向。', '先輩の人生経験から、自分の道を考えます。'] },
+  // 三角湧
+  { q: ['三角湧扶青社是 3490 地區第一個完成什麼的扶青社？', '三角湧ローターアクトは3490地区で初めて何をしたクラブ？'], o: [['法人化', '法人化'], ['出國旅行', '海外旅行'], ['開咖啡店', 'カフェ開業']], a: 0, e: ['2023-24 年度成為地區首個法人化扶青社。', '2023-24年度に地区初の法人化を達成しました。'] },
+  { q: ['三角湧扶青社的創社契機，來自哪一群人？', '三角湧ローターアクトを作るきっかけになったのは？'], o: [['RYE 青少年交換計畫的歸國學生', 'RYE青少年交換から帰国した学生'], ['退休老師', '退職した先生'], ['大學籃球隊', '大学のバスケ部']], a: 0, e: ['一群 RYE 交換歸國學子想持續學習與服務。', 'RYE交換留学から帰国した若者たちが始めました。'] },
+  { q: ['三角湧扶青社秉持的精神是？', '三角湧ローターアクトの合言葉は？'], o: [['進來學習，出去服務', '学びに入り、奉仕に出る'], ['吃飽睡好', 'よく食べよく寝る'], ['一路向北', 'ひたすら北へ']], a: 0, e: ['「進來學習，出去服務」，一步步走到今天。', '「学びに入り、奉仕に出る」の精神で歩んできました。'] },
+  { img: 'sjy_camp', q: ['三角湧扶青社每年中秋節的傳統活動是？', '三角湧ローターアクトが毎年中秋節に行う恒例行事は？'], o: [['生活營（烤肉、團康）', '生活キャンプ（BBQ・レク）'], ['划龍舟', 'ドラゴンボート'], ['放天燈', 'ランタン飛ばし']], a: 0, e: ['生活營是三角湧的傳統，大家一起烤肉、分享生活。', '生活キャンプは三角湧の伝統。BBQをしながら近況を語り合います。'] },
+  // 新北阿囉哈
+  { q: ['新北阿囉哈扶青社的「Aloha」源自哪裡的文化？', '新北アロハ・ローターアクトの「Aloha」はどこの文化？'], o: [['夏威夷', 'ハワイ'], ['日本', '日本'], ['墨西哥', 'メキシコ']], a: 0, e: ['Aloha 代表友愛、尊重、善意與分享。', 'Alohaは友愛・尊重・善意・分かち合いの意味です。'] },
+  { q: ['新北阿囉哈扶青社成立於哪一年？', '新北アロハ・ローターアクトができたのは何年？'], o: ['2020', '2000', '2010'], a: 0, e: ['2020 年成立，「鬆弛，但不掉鏈子」！', '2020年設立。「ゆるく、でも決めるときは決める」！'] },
+  // 新北圓桌
+  { q: ['新北圓桌扶青社的英文名稱是？', '新北円卓ローターアクトの英語名は？'], o: ['New Taipei Newlife', 'New Taipei Round Table', 'New Taipei King Arthur'], a: 0, e: ['Rotaract Club of New Taipei Newlife。', '英語名は Rotaract Club of New Taipei Newlife です。'] },
+  { img: 'ntnl_dodge', q: ['新北圓桌扶青社的國際活動「有種不要躲」是玩什麼？', '新北円卓の国際イベント「逃げるな！」は何のスポーツ？'], o: [['躲避球', 'ドッジボール'], ['捉迷藏', 'かくれんぼ'], ['羽毛球', 'バドミントン']], a: 0, e: ['和桃園的扶青社、ROTEX 一起打躲避球。', '桃園のクラブやROTEXとドッジボールをしました。'] },
+  { img: 'ntnl_comedy', q: ['新北圓桌的職業活動「脫口而出喜歡你」體驗的是？', '新北円卓の職業体験「思わず好きって言っちゃう」で体験したのは？'], o: [['脫口秀', 'スタンダップコメディ'], ['告白大會', '告白大会'], ['配音員', '声優']], a: 0, e: ['一起體驗脫口秀這個職業！', 'スタンダップコメディの仕事を体験しました！'] },
 ];
 
 // ===== 小關卡：隨機散布在地圖上（不靠外部資料，每支手機看到的位置都一樣） =====
@@ -857,7 +879,7 @@ function openQuiz(p) {
   VT = { p, Q, qi, order, my: null, round: 1, st: null, done: false };
   const vt = VT;
   sheet(`<p class="qtag" style="--c:#8B6CEF">✨ ${esc(poiName(p))}・${ja ? 'グループ投票' : '全組投票'}</p>
-    <h3>${esc(Q.q[li])}</h3>
+    <h3>${esc(Q.q[li])}</h3>${Q.img ? `<img class="qimg" src="quiz/${Q.img}.jpg" alt="" onerror="this.remove()">` : ''}
     <div class="opts">${order.map((i, k) => `<button class="opt vote" data-i="${i}"><span class="lt">${LT[k]}</span>${esc(L2(Q.o[i], li))}<span class="vc" id="vc${i}"></span></button>`).join('')}</div>
     <div class="vbar" id="vInfo">${ja ? '仲間と相談して投票しよう！' : '跟隊友討論後投下你的一票！'}</div>
     <p class="note">${ja ? `${VOTE.need} 人以上の投票で、多数の答えがグループの答えに（${VOTE.t2 / 60} 分たっても集まらなければ ${VOTE.fallback} 人でOK）。同数ならもう一度。正解でも、ちがう答えに投票した人は 0 点。` : `至少 ${VOTE.need} 人投票，以多數票為全組答案（${VOTE.t2 / 60} 分鐘還湊不到，${VOTE.fallback} 人也可以）。平手就重投。全組答對時，投錯的人不拿分。`}</p>
@@ -1289,7 +1311,7 @@ const FEATS = [
   { k: 'friend', min: 10, zh: ['🎫 交朋友', '按「交換車票」掃別人手機上的車票 QR，就能交朋友！台日好友 +250，同組也算。抽到的破冰題要一起聊完再按 OK。'], ja: ['🎫 友だちづくり', '「切符交換」で相手の切符 QR を読み取ると友だちに！日台の友だちは +250。出てきた質問で話してから OK を押そう。'] },
   { k: 'trans', min: 20, zh: ['🗣️ 翻譯機＋話題卡', '跟日本夥伴說話卡住了嗎？按「翻譯機」說中文就會變日文。用話題卡聊完一題 +5！'], ja: ['🗣️ 翻訳機＋話題カード', '言葉に困ったら「翻訳機」。日本語で話すと中国語に。話題カードで話せたら +5！'] },
   { k: 'vote', min: 30, zh: ['🗳️ 小關卡＋召集隊友', '地圖上出現橘色紙燈籠小站！走到旁邊跟同組一起投票答題，答對 +5。人不夠就按「召集隊友」。'], ja: ['🗳️ 小関門＋仲間を呼ぶ', '地図にオレンジのちょうちん駅が出現！近くで仲間と投票クイズ、正解 +5。人が足りなければ「仲間を呼ぶ」。'] },
-  { k: 'photo', min: 40, zh: ['📸 光的照片牆', '拍下你今天看見的光：新朋友、夥伴、礁溪的風景。上傳到照片牆，全場都看得到，前 5 張每張 +5！'], ja: ['📸 光の写真ウォール', '今日見つけた「光」を撮ろう：新しい友だち、仲間、礁渓の景色。写真ウォールに投稿すると全員が見られます。最初の5枚は1枚 +5！'] },
+  { k: 'photo', min: 40, zh: ['📸 光的照片牆', '拍下你今天看見的光！還有 6 張「拍照任務卡」，例如找台日夥伴 6 人同框，完成一張最多 +30。照片全場都看得到。'], ja: ['📸 光の写真ウォール', '今日見つけた「光」を撮ろう！6枚の「写真ミッション」もあります。たとえば日台6人で一緒に写ると最大 +30。写真は全員が見られます。'] },
   { k: 'boss', min: 50, zh: ['👑 霧之大魔王', '戴著皇冠的大魔王出現了！一個人打不倒，找 3 個以上夥伴一起按「合體技」！'], ja: ['👑 霧の大魔王', '王冠の大魔王が出現！一人では倒せない。3人以上で「合体技」を！'] },
 ];
 const BTN_OF = { friend: 'tkBtn', trans: 'trBtn', photo: 'phBtn' };
@@ -1305,14 +1327,16 @@ function gate(k) {
 }
 function paintLocks() { Object.entries(BTN_OF).forEach(([k, id]) => $(id)?.classList.toggle('locked', !unlocked(k))); }
 function checkUnlocks() {
-  if (!S.profile || !CFG.startAt) return paintLocks();
-  paintLocks();
-  const key = 'lanyang3490-unlock-' + MODE_NAME + '-' + CFG.startAt; let seen = [];
-  try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
-  const fresh = FEATS.filter(f => unlocked(f.k) && !seen.includes(f.k));
+  paintLocks(); if (!S.profile || !cfgLoaded) return; // 還沒拿到後台設定前先不判斷，避免重新整理時誤跳
+  // 記住上次看到的開關狀態：從「鎖住」變「開放」就跳提示（排程到時間、或後台按「立即開放」都算）
+  const LK = 'lanyang3490-locks-' + MODE_NAME, epoch = CFG.startAt || 0, now = {};
+  FEATS.forEach(f => now[f.k] = unlocked(f.k));
+  let prev = null; try { prev = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (_) {}
+  const first = !prev || prev.epoch !== epoch;
+  try { localStorage.setItem(LK, JSON.stringify({ epoch, s: now })); } catch (_) {}
+  const fresh = first ? (epoch ? FEATS.filter(f => now[f.k]) : []) : FEATS.filter(f => now[f.k] && !prev.s[f.k]);
   if (!fresh.length) return;
-  try { localStorage.setItem(key, JSON.stringify(seen.concat(fresh.map(f => f.k)))); } catch (_) {}
-  const late = (Date.now() - CFG.startAt) / 60000 - fresh[fresh.length - 1].min > 5; // 晚到的人：一次列出已開放的功能
+  const late = first && fresh.length > 1; // 晚到的人：一次列出已開放的功能
   const ja = S.profile.lang === 'ja', el = document.createElement('div'); el.className = 'notice-ov';
   el.innerHTML = `<div class="box unlock"><b>🔓 ${ja ? (late ? '開放中の機能' : '新しい機能が開放！') : (late ? '目前已開放的功能' : '新功能開放！')}</b>${fresh.map(f => { const t = ja ? f.ja : f.zh; return `<h4>${t[0]}</h4><p>${t[1]}</p>`; }).join('')}<button class="btn big" type="button">${ja ? 'わかった' : '知道了'}</button></div>`;
   el.querySelector('button').onclick = () => el.remove(); document.body.appendChild(el);
@@ -1322,6 +1346,15 @@ setInterval(checkUnlocks, 5000);
 
 // ===== 光的照片牆 =====
 const PHOTO_BONUS = 5, PHOTO_PTS = 5;
+// 拍照任務卡（誠實制：選了任務上傳就給分，每張每人只算一次；後台可隱藏亂拍的照片）
+const PHOTO_TASKS = [
+  { k: 'mix', ic: '🎎', pts: 30, zh: ['最多國籍同框', '一張照片裡要同時有台灣人和日本人，總共 6 人以上！'], ja: ['日台いっしょに', '台湾の人と日本の人が一緒に写って、全部で6人以上！'] },
+  { k: 'heart', ic: '💛', pts: 20, zh: ['3490 ♥ 2700', '台灣人和日本人各出一隻手，合成一顆愛心。'], ja: ['3490 ♥ 2700', '日本人と台湾人が片手ずつ出して、ハートを作ろう。'] },
+  { k: 'mirror', ic: '👀', pts: 20, zh: ['一模一樣', '找一位別組的人，跟他擺出完全一樣的姿勢和表情！'], ja: ['まねっこ', 'ほかのグループの人と、まったく同じポーズと表情で撮ろう！'] },
+  { k: 'height', ic: '📏', pts: 20, zh: ['身高排排站', '跟別組的人一起，由矮到高排成一排，5 人以上。'], ja: ['背の順ならび', 'ほかのグループの人と一緒に、背の低い順に5人以上で並ぼう。'] },
+  { k: 'train', ic: '🚃', pts: 20, zh: ['人體列車', '全組排成一列、手搭肩，變成一節車廂！'], ja: ['人間列車', 'グループで一列に並んで肩に手を置き、一両の車両に！'] },
+  { k: 'spot', ic: '🏮', pts: 20, zh: ['礁溪地標', '在礁溪的地標前拍全組照，例如湯圍溝、溫泉公園。'], ja: ['礁渓ランドマーク', '湯圍溝や温泉公園など、礁渓の名所の前でグループ写真を。'] },
+];
 const imgUrl = (fid, w = 800) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w${w}`;
 function shrink(file, max = 1280) {
   return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image();
@@ -1333,6 +1366,9 @@ async function openPhotos() {
   const ja = S.profile.lang === 'ja', n = S.photoN || 0;
   sheet(`<div class="ph"><h3>📸 ${ja ? '光の写真ウォール' : '光的照片牆'}</h3>
     <p class="note">${ja ? '今日見つけた「光」を撮って投稿しよう。全員のウォールに表示されます。' : '拍下你今天看見的光，上傳後全場都看得到。'}${n < PHOTO_BONUS ? (ja ? `（あと ${PHOTO_BONUS - n} 枚 +${PHOTO_PTS}）` : `（還有 ${PHOTO_BONUS - n} 張可以 +${PHOTO_PTS}）`) : ''}</p>
+    <h4 class="ph-h" style="margin-top:6px">${ja ? '📸 写真ミッション（えらんで撮ろう）' : '📸 拍照任務卡（選一張來挑戰）'}</h4>
+    <div class="ph-tasks" id="phTasks">${PHOTO_TASKS.map(t => { const d = (S.photoTasks || []).includes(t.k), x = ja ? t.ja : t.zh; return `<button type="button" class="ph-task${d ? ' done' : ''}" data-k="${t.k}"><span class="i">${t.ic}</span><b>${x[0]}</b><small>${d ? (ja ? '✓ 達成' : '✓ 已完成') : '+' + t.pts}</small></button>`; }).join('')}</div>
+    <p class="ph-desc" id="phDesc">${ja ? 'ミッションを選ばずに、ふつうの写真を投稿してもOK。' : '不選任務也可以，直接上傳一般照片。'}</p>
     <label class="ph-pick" id="phPick"><input type="file" accept="image/*" id="phFile" hidden><span id="phPrev">📷<br>${ja ? 'タップして撮影／選択' : '點這裡拍照或選照片'}</span></label>
     <input id="phCap" maxlength="40" placeholder="${ja ? 'ひとこと（任意）例：台湾の友だちと！' : '說一句話（可不填）例：跟日本新朋友！'}">
     <button class="btn big" id="phUp" disabled>${ja ? '投稿する' : '上傳'}</button>
@@ -1340,19 +1376,27 @@ async function openPhotos() {
     <h4 class="ph-h">${ja ? 'みんなの写真' : '大家的照片'}</h4><div class="ph-grid" id="phGrid"><p class="note">${ja ? '読み込み中…' : '載入中…'}</p></div>
     <button class="btn alt big" id="phX" style="margin-top:10px">${ja ? '閉じる' : '關閉'}</button></div>`);
   $('phX').onclick = closeSheet;
-  let data = null;
+  let data = null, task = null;
+  $('phTasks').onclick = e => { const b = e.target.closest('.ph-task'); if (!b) return;
+    task = task === b.dataset.k ? null : b.dataset.k;
+    document.querySelectorAll('.ph-task').forEach(x => x.classList.toggle('on', x.dataset.k === task));
+    const t = PHOTO_TASKS.find(x => x.k === task), x = t && (ja ? t.ja : t.zh);
+    $('phDesc').innerHTML = t ? `<b>${t.ic} ${x[0]}</b>：${x[1]}${(S.photoTasks || []).includes(t.k) ? (ja ? '（達成済み：ポイントは1回だけ）' : '（已完成過，這次不會再加分）') : `<b class="pts">+${t.pts}</b>`}` : (ja ? 'ミッションを選ばずに、ふつうの写真を投稿してもOK。' : '不選任務也可以，直接上傳一般照片。'); };
   $('phFile').onchange = async () => { const f = $('phFile').files[0]; if (!f) return;
     try { data = await shrink(f); $('phPrev').innerHTML = `<img src="${data}" alt="">`; $('phUp').disabled = false; } catch (_) { toast(ja ? '画像を読み込めませんでした' : '讀不到這張照片'); } };
   $('phUp').onclick = async () => {
     if (!data || !CONFIG.backend) return; const b = $('phUp'); b.disabled = true; b.textContent = ja ? '送信中…' : '上傳中…';
     try {
-      const r = await fetch(CONFIG.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'photo', mode: MODE_NAME, id: uid(), name: S.profile.name, group: S.profile.group, nat: natOf(), cap: $('phCap').value.trim(), data }) });
+      const r = await fetch(CONFIG.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'photo', mode: MODE_NAME, id: uid(), name: S.profile.name, group: S.profile.group, nat: natOf(), cap: (task ? `【${(ja ? PHOTO_TASKS.find(x => x.k === task).ja : PHOTO_TASKS.find(x => x.k === task).zh)[0]}】` : '') + $('phCap').value.trim(), data }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.err);
-      S.photoN = (S.photoN || 0) + 1; save();
-      if (S.photoN <= PHOTO_BONUS) addSeeds(PHOTO_PTS, b, ja ? '光をキャッチ！' : '捕捉到光了！'); else toast(ja ? '投稿しました！' : '上傳成功！');
+      S.photoTasks = S.photoTasks || [];
+      const t = task && PHOTO_TASKS.find(x => x.k === task);
+      if (!(t && !S.photoTasks.includes(t.k))) S.photoN = (S.photoN || 0) + 1; // 任務照不佔「一般照片 +5」的名額
+      if (t && !S.photoTasks.includes(t.k)) { S.photoTasks.push(t.k); save(); addSeeds(t.pts, b, ja ? `ミッション達成！${t.ic}` : `任務完成！${t.ic}`); }
+      else if (S.photoN <= PHOTO_BONUS) { save(); addSeeds(PHOTO_PTS, b, ja ? '光をキャッチ！' : '捕捉到光了！'); } else { save(); toast(ja ? '投稿しました！' : '上傳成功！'); }
       openPhotos();
-    } catch (e) { b.disabled = false; b.textContent = ja ? '投稿する' : '上傳'; toast(e.message === 'limit' ? (ja ? '投稿は1人10枚までです' : '每人最多上傳 10 張') : (ja ? '送信できませんでした。電波のいい所でもう一度' : '上傳失敗，到收訊好一點的地方再試一次')); }
+    } catch (e) { b.disabled = false; b.textContent = ja ? '投稿する' : '上傳'; toast(e.message === 'limit' ? (ja ? '投稿は1人15枚までです' : '每人最多上傳 15 張') : (ja ? '送信できませんでした。電波のいい所でもう一度' : '上傳失敗，到收訊好一點的地方再試一次')); }
   };
   try { const r = await fetch(`${CONFIG.backend}?photos=1&mode=${MODE_NAME}&t=${Date.now()}`); const j = await r.json(); const g = $('phGrid'); if (!g) return;
     g.innerHTML = (j.photos || []).length ? j.photos.map(p => `<figure data-f="${esc(p.fid)}"><img loading="lazy" src="${imgUrl(p.fid, 400)}" alt=""><figcaption>${p.nat === 'jp' ? '🇯🇵' : '🇹🇼'} ${esc(p.name)}・${String(p.group).padStart(2, '0')}${p.cap ? `<br>${esc(p.cap)}` : ''}</figcaption></figure>`).join('') : `<p class="note">${ja ? 'まだ写真がありません。最初の1枚を！' : '還沒有照片，來當第一個吧！'}</p>`;
@@ -1765,7 +1809,7 @@ const gp = $('gp'); for (let i = 1; i <= 20; i++) gp.insertAdjacentHTML('beforee
 // 掃車票鑰匙圈的 QR Code（網址帶 g=07）會自動選好組別
 { const q = location.search.match(/[?&]g=(\d{1,2})/); if (q && +q[1] >= 1 && +q[1] <= 20) gp.value = String(+q[1]); }
 document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { lang = b.dataset.lg; if (!natSet) { nat = lang === 'ja' ? 'jp' : 'tw'; document.querySelectorAll('[data-nat]').forEach(x => x.classList.toggle('on', x.dataset.nat === nat)); } document.querySelectorAll('[data-lg]').forEach(x => x.classList.toggle('on', x === b));
-  const t = T[lang]; $('lbName').textContent = t.name; $('lbGroup').textContent = t.group; $('goBtn').textContent = t.go; $('lgNote').textContent = t.note; const J = lang === 'ja'; $('lgTitle').textContent = J ? '蘭陽ステーション' : '蘭陽停靠站'; $('lgTitle').classList.toggle('ja', J); $('lgSub').textContent = J ? '第37駅・ひとつひとつの光を見つけよう' : '扶青第 37 站，看見每道光'; instTexts(); $('lgOrg').textContent = J ? '国際ロータリー第3490地区 ローターアクト 第37回地区大会' : '國際扶輪3490地區扶青社・第37屆地區年會'; });
+  const t = T[lang]; $('lbName').textContent = t.name; $('lbGroup').textContent = t.group; $('goBtn').textContent = t.go; $('lgNote').textContent = t.note; $('nm').placeholder = lang === 'ja' ? '例：ひかり' : '例如：小光'; const J = lang === 'ja'; $('lgTitle').textContent = J ? '蘭陽ステーション' : '蘭陽停靠站'; $('lgTitle').classList.toggle('ja', J); $('lgSub').textContent = J ? '第37駅・ひとつひとつの光を見つけよう' : '扶青第 37 站，看見每道光'; instTexts(); $('lgOrg').textContent = J ? '国際ロータリー第3490地区 ローターアクト 第37回地区大会' : '國際扶輪3490地區扶青社・第37屆地區年會'; });
 
 // ===== App 化：LINE 改用外部瀏覽器、鎖縮放、加到主畫面 =====
 const UA = navigator.userAgent;
@@ -1850,7 +1894,7 @@ function uid() { if (!S.profile.uid) { S.profile.uid = Date.now().toString(36) +
 // 雲端存檔（精簡版）：換手機、清掉瀏覽器、iPhone 加主畫面後都能找回
 function cloudSave() {
   try { return JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, kills: S.kills, met: S.met, quiz: [...S.quiz], qUsed: S.qUsed, done: [...S.done], bossWon: S.bossWon, bossWins: S.bossWins,
-    trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, photoN: S.photoN || 0, modeBag: S.modeBag, lastMode: S.lastMode, beaten: [...S.beaten].slice(-300), picked: [...S.picked].slice(-600),
+    trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, photoN: S.photoN || 0, photoTasks: S.photoTasks || [], modeBag: S.modeBag, lastMode: S.lastMode, beaten: [...S.beaten].slice(-300), picked: [...S.picked].slice(-600),
     built: S.built, stations: S.built && CONFIG.test.on ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() }); } catch (_) { return ''; }
 }
 function sync(force) {
@@ -1873,6 +1917,7 @@ async function loadBoard() {
   try { const r = await fetch(CONFIG.backend + '?mode=' + MODE_NAME + '&t=' + Date.now()); board = await r.json(); applyStatus(board.status); applyCfg(board.cfg); } catch (_) { if (!board) { out.innerHTML = `<div class="res">${ja ? '読み込めませんでした。後でもう一度。' : '載入失敗，稍後再試。'}</div>`; return; } }
   drawBoard();
 }
+let RK_TAB = 'g'; // 排行榜目前的分頁
 function drawBoard() {
   const ja = S.profile.lang === 'ja', myId = uid() + '-' + MODE_NAME, ps = board.players || [];
   // 自己的最新數字以手機為準
@@ -1880,17 +1925,23 @@ function drawBoard() {
   const gs = {}; ps.forEach(p => { const g = gs[p.group] || (gs[p.group] = { group: p.group, seeds: 0, people: 0 }); g.seeds += +p.seeds || 0; g.people++; });
   const groups = Object.values(gs).sort((a, b) => b.seeds - a.seeds), gmax = Math.max(1, ...groups.map(g => g.seeds));
   const top = (key) => { const list = ps.slice().sort((a, b) => (b[key] || 0) - (a[key] || 0)), rank = list.findIndex(p => p.id === myId) + 1;
-    return list.slice(0, 10).map((p, i) => `<div class="rk-row${p.id === myId ? ' me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="rk-name">${esc(p.name)}<small>${String(p.group).padStart(2, '0')}</small></span><b>${p[key] || 0}</b></div>`).join('')
-      + (rank > 10 ? `<div class="rk-row me"><span class="rk-no">${rank}</span><span class="rk-name">${esc(S.profile.name)}<small>${String(S.profile.group).padStart(2, '0')}</small></span><b>${key === 'seeds' ? S.seeds : key === 'meets' ? S.met.length : S.kills}</b></div>` : ''); };
+    return list.slice(0, 20).map((p, i) => `<div class="rk-row${p.id === myId ? ' me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="rk-name">${esc(p.name)}<small>${String(p.group).padStart(2, '0')}</small></span><b>${p[key] || 0}</b></div>`).join('')
+      + (rank > 20 ? `<div class="rk-row me"><span class="rk-no">${rank}</span><span class="rk-name">${esc(S.profile.name)}<small>${String(S.profile.group).padStart(2, '0')}</small></span><b>${key === 'seeds' ? S.seeds : key === 'meets' ? S.met.length : S.kills}</b></div>` : ''); };
   const t = new Date(board.at || Date.now());
   $('rkSub').textContent = (ja ? '更新 ' : '更新於 ') + t.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + (ja ? '・毎分更新' : '・每分鐘更新');
+  const gRank = groups.findIndex(g => g.group === S.profile.group) + 1;
+  const TABS = [['g', '🚃', ja ? '車両' : '各組'], ['seeds', '✨', ja ? '個人' : '個人'], ['meets', '🤝', ja ? '友だち王' : '好友王'], ['kills', '⚔️', ja ? '討伐' : '打怪王']];
+  const body = RK_TAB === 'g'
+    ? groups.map((g, i) => `<div class="rk-bar${g.group === S.profile.group ? ' me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="rk-g" style="background:${COLORS[(g.group - 1) % COLORS.length]}">${String(g.group).padStart(2, '0')}</span><div class="rk-track"><i style="width:${g.seeds / gmax * 100}%;background:${COLORS[(g.group - 1) % COLORS.length]}"></i></div><b>${g.seeds}</b></div>`).join('')
+    : top(RK_TAB);
+  const hint = { g: ja ? '車両のメンバー全員の光の種の合計' : '同組所有人的光的種子加起來', seeds: ja ? '一人ひとりの光の種（上位20人）' : '每個人的光的種子（前 20 名）', meets: ja ? '交換した切符の数（上位20人）' : '交換車票交到的朋友數（前 20 名）', kills: ja ? '倒したモンスターの数（上位20人）' : '打倒的怪物數（前 20 名）' }[RK_TAB];
   $('rkOut').innerHTML = `
-   <h3 class="rk-h">🚃 ${ja ? '車両別 光の種' : '各組種子數'}</h3>
-   ${groups.map((g, i) => `<div class="rk-bar${g.group === S.profile.group ? ' me' : ''}"><span class="rk-g" style="background:${COLORS[(g.group - 1) % COLORS.length]}">${String(g.group).padStart(2, '0')}</span><div class="rk-track"><i style="width:${g.seeds / gmax * 100}%;background:${COLORS[(g.group - 1) % COLORS.length]}"></i></div><b>${g.seeds}</b>${i === 0 ? '👑' : ''}</div>`).join('')}
-   <h3 class="rk-h">✨ ${ja ? '個人 光の種' : '個人種子數'}</h3>${top('seeds')}
-   <h3 class="rk-h">🤝 ${ja ? '友だち王（友だちの人数）' : '好友王（好友數）'}</h3>${top('meets')}
-   <h3 class="rk-h">⚔️ ${ja ? 'モンスター討伐数' : '怪物砍殺數'}</h3>${top('kills')}
+   ${gRank ? `<div class="rk-mine">${ja ? `あなたの車両 ${String(S.profile.group).padStart(2, '0')} は <b>${gRank} 位</b>` : `你的第 ${String(S.profile.group).padStart(2, '0')} 節車廂目前 <b>第 ${gRank} 名</b>`}</div>` : ''}
+   <div class="rk-tabs" role="tablist">${TABS.map(([k, ic, t]) => `<button role="tab" data-k="${k}" class="${RK_TAB === k ? 'on' : ''}"><span>${ic}</span>${t}</button>`).join('')}</div>
+   <p class="note rk-hint">${hint}</p>
+   <div class="rk-body">${body}</div>
    <button class="btn alt big" id="rkRe" style="margin-top:14px">🔄 ${ja ? '更新' : '重新整理'}</button>`;
+  $('rkOut').querySelector('.rk-tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; RK_TAB = b.dataset.k; drawBoard(); };
   $('rkRe').onclick = loadBoard;
 }
 setInterval(() => { if (document.hidden) return; if ($('rk').classList.contains('on')) loadBoard(); else pollStatus(); }, 30000);
@@ -1901,7 +1952,7 @@ async function pollStatus() {
 }
 setTimeout(pollStatus, 2000);
 function applyCfg(c) {
-  if (!c || STAFF) return; const oldHalf = half(), oldLock = demoLocked(); CFG = c; if (S.profile && me && demoLocked() !== oldLock) setModeText(); checkUnlocks();
+  if (!c || STAFF) return; const oldHalf = half(), oldLock = demoLocked(); CFG = c; cfgLoaded = true; if (S.profile && me && demoLocked() !== oldLock) setModeText(); checkUnlocks();
   if (half() !== oldHalf) { refreshSt(); }
   const ja = S.profile?.lang === 'ja';
   let ov = $('pauseOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'pauseOv'; ov.className = 'pause-ov'; document.body.appendChild(ov); }
