@@ -99,6 +99,19 @@ td.off{color:#B0B6C8}
 @keyframes pulse{50%{transform:scale(1.08);opacity:.6}}@keyframes pop{from{transform:scale(.3);opacity:0}}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .awlist label{display:flex;gap:10px;align-items:center;padding:6px 0}.awlist input{width:20px;height:20px}
+
+.feat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line)}
+.feat .nm{flex:1;min-width:150px}.feat .nm small{display:block;color:var(--mute);font-size:12px}
+.feat .tag{font-size:13px;border-radius:999px;padding:2px 10px;background:#EEF1F8}.feat .tag.on{background:#DDF5E6;color:#1F7A45}.feat .tag.off{background:#FDECEA;color:#A93A31}
+.feat .seg button{padding:5px 10px;min-height:36px;font-size:13px}
+.phg{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.phg figure{margin:0;background:#F7F8FC;border-radius:12px;overflow:hidden;border:2px solid #E6E9F2}.phg figure.hid{opacity:.4}
+.phg img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#ddd}
+.phg figcaption{font-size:12px;padding:6px;line-height:1.4}.phg button{width:100%;border:0;padding:8px;background:#fff;border-top:1px solid #E6E9F2;font-size:13px}
+.slide{position:fixed;inset:0;z-index:100;background:#0C1430;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+.slide img{max-width:92vw;max-height:80vh;border-radius:14px;box-shadow:0 0 50px rgba(255,210,122,.35);animation:pop .6s}
+.slide p{font-size:3.2vh;margin:2vh 0 0;font-family:Huninn,sans-serif}.slide small{color:#CBD5F0;font-size:2vh}
+.slide .x{position:absolute;top:2vh;right:2vw;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:8px 14px}
 </style>
 </head>
 <body>
@@ -119,7 +132,7 @@ td.off{color:#B0B6C8}
  <div class="hd">
   <div class="in"><b>光的種子 後台</b><span class="mode" id="hMode"></span><span class="upd" id="hUpd"></span><button class="out" id="hOut">登出</button></div>
   <nav class="tabs" id="tabs">
-   <button data-p="ov" class="on">📊 總覽</button><button data-p="ctl">🎛️ 遊戲控制</button><button data-p="nt">📣 公告</button><button data-p="ex">📥 匯出</button><button data-p="aw">🏆 頒獎</button>
+   <button data-p="ov" class="on">📊 總覽</button><button data-p="ctl">🎛️ 遊戲控制</button><button data-p="nt">📣 公告</button><button data-p="ph">📸 照片牆</button><button data-p="ex">📥 匯出</button><button data-p="aw">🏆 頒獎</button>
   </nav>
  </div>
  <main>
@@ -149,6 +162,15 @@ td.off{color:#B0B6C8}
       <div class="big-toggle"><span class="st" id="pState"></span><button class="btn" id="pBtn"></button></div>
       <p class="note">暫停時，所有玩家手機會蓋上「遊戲暫停中」畫面（紀錄不會不見）。約 15～30 秒內全部生效。</p>
      </div>
+     <div class="card"><h2>🔓 功能分批開放</h2>
+      <div class="big-toggle"><span class="st" id="sState"></span><button class="btn" id="sBtn"></button></div>
+      <div id="feats" style="margin-top:10px"></div>
+      <p class="note">按「遊戲開始」後開始計時，每 10 分鐘開放一個功能，玩家手機會跳出說明。還沒按開始前，全部功能都開放（方便測試）。每個功能可以手動「立即開放」或「先鎖住」。地圖、採種子、大關卡、打怪一開始就能玩。</p>
+     </div>
+     <div class="card"><h2>🧪 示範模式（點地圖移動）</h2>
+      <div class="big-toggle"><span class="st" id="dState"></span><button class="btn alt" id="dBtn"></button></div>
+      <p class="note">礁溪正式版預設關閉，玩家只能用 GPS 實際走路，避免坐著點地圖瞬間移動。有人 GPS 壞掉、或下雨要改在室內玩時，再臨時打開。測試版一律可以用。</p>
+     </div>
      <div class="card"><h2>🕑 上下半場</h2>
       <div class="seg" id="halfSeg"><button data-h="0">自動（15:15 換場）</button><button data-h="1">上半場</button><button data-h="2">下半場</button></div>
       <p class="note">上半場：1～10 組玩 A 區、11～20 組玩 B 區；下半場對調。</p>
@@ -176,6 +198,15 @@ td.off{color:#B0B6C8}
     </div>
     <div class="card"><h2>目前的公告</h2><div id="nCur" class="note">沒有公告</div>
      <div class="row"><button class="btn alt" id="nClear">清除公告</button></div></div>
+   </div>
+  </section>
+
+  <!-- 照片牆 -->
+  <section class="pane" id="p-ph">
+   <div class="card"><h2>📸 光的照片牆</h2>
+    <div class="row" style="margin:0 0 10px"><button class="btn" id="phShow">▶️ 全螢幕輪播（投影用）</button><span class="note" id="phCount"></span></div>
+    <p class="note">不適合的照片按「隱藏」，玩家那邊約 20 秒內消失（照片仍留在雲端硬碟「光的種子照片」資料夾）。</p>
+    <div class="phg" id="phg"></div>
    </div>
   </section>
 
@@ -285,7 +316,7 @@ function render() {
   $('gBars').innerHTML = gs.map((g, i) => `<div class="bar"><span class="g" style="background:${gCol(g.group)}">${gNo(g.group)}</span><div class="tr"><i style="width:${g.seeds / gmax * 100}%;background:${gCol(g.group)}"></i></div><b>${fmt(g.seeds)}</b><small>${g.people} 人</small>${i < 3 && g.seeds ? ['🥇', '🥈', '🥉'][i] : '　'}</div>`).join('');
   const top = (k, unit) => topBy(ps, k).slice(0, 10).map((p, i) => `<div class="rk"><span class="no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}<small>${gNo(p.group)} 組 ${p.nat === 'jp' ? '🇯🇵' : '🇹🇼'}</small></span><b>${fmt(p[k])}</b>${unit}</div>`).join('') || '<p class="note">還沒有資料</p>';
   $('tSeeds').innerHTML = top('seeds', '顆'); $('tMeets').innerHTML = top('meets', '位'); $('tKills').innerHTML = top('kills', '隻');
-  drawTable(); drawCtl(); drawNotice(); drawAwPrev();
+  drawTable(); drawCtl(); drawFeats(); drawNotice(); drawAwPrev(); drawPhotos();
 }
 const COLS = [['name', '暱稱'], ['group', '組別', 1], ['nat', '國籍'], ['seeds', '種子', 1], ['meets', '好友', 1], ['kills', '打怪', 1], ['boss', '合體技', 1], ['last', '最後更新', 1]];
 function drawTable() {
@@ -309,6 +340,7 @@ function drawCtl() {
   const c = D.cfg || {};
   $('pState').textContent = c.paused ? '⏸️ 暫停中' : '▶️ 進行中';
   $('pBtn').textContent = c.paused ? '▶️ 恢復遊戲' : '⏸️ 暫停全場遊戲'; $('pBtn').className = 'btn ' + (c.paused ? 'green' : 'red');
+  $('dState').textContent = c.allowDemo ? '🧪 已開放示範模式' : '📍 只能用 GPS'; $('dBtn').textContent = c.allowDemo ? '關閉示範模式' : '開放示範模式';
   document.querySelectorAll('#halfSeg button').forEach(b => b.classList.toggle('on', +b.dataset.h === (c.half || 0)));
   if (!$('mChk').dataset.dirty) document.querySelectorAll('#mChk input').forEach(x => x.checked = !c.modes || !c.modes.length || c.modes.includes(x.value));
   const st = D.status || {};
@@ -318,6 +350,8 @@ function drawCtl() {
 $('pBtn').onclick = async () => { const to = !(D.cfg || {}).paused;
   if (to && !confirmBox('確定要暫停全場遊戲嗎？所有玩家手機都會被蓋住。')) return;
   try { const j = await post({ act: 'cfg', paused: to }); D.cfg = j.cfg; drawCtl(); toast(to ? '已暫停全場遊戲' : '遊戲已恢復'); } catch (e) { toast(e.message); } };
+$('dBtn').onclick = async () => { const to = !(D.cfg || {}).allowDemo;
+  try { const j = await post({ act: 'cfg', allowDemo: to }); D.cfg = j.cfg; drawCtl(); toast(to ? '已開放示範模式' : '已關閉示範模式'); } catch (e) { toast(e.message); } };
 $('halfSeg').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
   try { const j = await post({ act: 'cfg', half: +b.dataset.h }); D.cfg = j.cfg; drawCtl(); toast('已切換：' + b.textContent); } catch (err) { toast(err.message); } };
 $('mChk').onchange = () => { $('mChk').dataset.dirty = 1; $('mNote').textContent = '尚未套用'; };
@@ -387,6 +421,46 @@ document.addEventListener('keydown', e => { if (!AW) return;
   if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'Enter') { e.preventDefault(); awMove(1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); awMove(-1); }
   else if (e.key === 'Escape') closeAw(); });
+
+// ===== 功能分批開放 =====
+const FEATS = [['friend', 10, '🎫 交朋友（交換車票）'], ['trans', 20, '🗣️ 翻譯機＋話題卡'], ['vote', 30, '🗳️ 小關卡投票＋召集隊友'], ['photo', 40, '📸 光的照片牆'], ['boss', 50, '👑 霧之大魔王']];
+const hm = t => new Date(t).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+function drawFeats() {
+  const c = D.cfg || {}, st = c.startAt, now = Date.now();
+  $('sState').textContent = st ? `▶️ ${hm(st)} 開始・已 ${Math.floor((now - st) / 60000)} 分鐘` : '⏹️ 尚未開始（全部開放）';
+  $('sBtn').textContent = st ? '重設（取消排程）' : '▶️ 遊戲開始'; $('sBtn').className = 'btn ' + (st ? 'alt' : 'green');
+  $('feats').innerHTML = FEATS.map(([k, m, t]) => { const o = (c.unlock || {})[k], at = st ? st + m * 60000 : 0, on = o === 'on' || (o !== 'off' && (!st || now >= at));
+    return `<div class="feat"><span class="nm">${t}<small>${st ? `${hm(at)} 開放（第 ${m} 分鐘）` : `開始後第 ${m} 分鐘`}${o ? '・手動' : ''}</small></span><span class="tag ${on ? 'on' : 'off'}">${on ? '開放中' : '🔒 鎖住'}</span>
+      <span class="seg" data-k="${k}"><button data-v="" class="${!o ? 'on' : ''}">照排程</button><button data-v="on" class="${o === 'on' ? 'on' : ''}">立即開放</button><button data-v="off" class="${o === 'off' ? 'on' : ''}">先鎖住</button></span></div>`; }).join('');
+}
+$('sBtn').onclick = async () => { const st = (D.cfg || {}).startAt;
+  if (!confirmBox(st ? '確定要取消排程嗎？所有功能會立刻全部開放。' : '確定遊戲開始？從現在起每 10 分鐘開放一個功能。')) return;
+  try { const j = await post({ act: st ? 'unstart' : 'start' }); D.cfg = j.cfg; drawFeats(); toast(st ? '已取消排程' : '遊戲開始！'); } catch (e) { toast(e.message); } };
+$('feats').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const k = b.parentElement.dataset.k;
+  try { const j = await post({ act: 'unlock', feat: k, val: b.dataset.v }); D.cfg = j.cfg; drawFeats(); toast('已更新'); } catch (err) { toast(err.message); } };
+setInterval(() => { if (D && $('p-ctl').classList.contains('on')) drawFeats(); }, 30000);
+
+// ===== 照片牆 =====
+const imgUrl = (fid, w = 600) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w${w}`;
+function drawPhotos() { const ps = D.photos || [];
+  $('phCount').textContent = `共 ${ps.length} 張（隱藏 ${ps.filter(p => p.hidden).length} 張）`;
+  $('phg').innerHTML = ps.map(p => `<figure class="${p.hidden ? 'hid' : ''}"><img loading="lazy" src="${imgUrl(p.fid, 400)}" alt=""><figcaption>${p.nat === 'jp' ? '🇯🇵' : '🇹🇼'} ${esc(p.name)}・${gNo(p.group)} 組・${p.t ? hm(p.t) : ''}${p.cap ? `<br>${esc(p.cap)}` : ''}</figcaption><button data-f="${esc(p.fid)}" data-h="${p.hidden ? 0 : 1}">${p.hidden ? '👁️ 恢復顯示' : '🙈 隱藏'}</button></figure>`).join('') || '<p class="note">還沒有照片</p>'; }
+$('phg').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const hide = b.dataset.h === '1';
+  try { await post({ act: 'hidePhoto', fid: b.dataset.f, hide }); const p = (D.photos || []).find(x => x.fid === b.dataset.f); if (p) p.hidden = hide; drawPhotos(); toast(hide ? '已隱藏' : '已恢復'); } catch (err) { toast(err.message); } };
+let SL = null;
+$('phShow').onclick = async () => { await refresh(true); const list = (D.photos || []).filter(p => !p.hidden); if (!list.length) return toast('還沒有照片');
+  const el = document.createElement('div'); el.className = 'slide'; document.body.appendChild(el); try { await el.requestFullscreen?.(); } catch (_) {}
+  SL = { el, list, i: 0 };
+  const show = () => { if (!SL) return; const p = SL.list[SL.i % SL.list.length];
+    el.innerHTML = `<img src="${imgUrl(p.fid, 1600)}" alt=""><p>${p.cap ? esc(p.cap) : '✨ 看見每道光'}</p><small>${p.nat === 'jp' ? '🇯🇵' : '🇹🇼'} ${esc(p.name)}・第 ${gNo(p.group)} 節車廂</small><button class="x">✕ 離開</button>`;
+    el.querySelector('.x').onclick = ev => { ev.stopPropagation(); stop(); }; };
+  const stop = () => { clearInterval(SL.t); clearInterval(SL.r); SL.el.remove(); SL = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (_) {} };
+  el.onclick = () => { SL.i++; show(); };
+  SL.t = setInterval(() => { SL.i++; show(); }, 6000);
+  SL.r = setInterval(async () => { await refresh(true); if (SL) SL.list = (D.photos || []).filter(p => !p.hidden); }, 30000); // 新照片自動加入
+  document.addEventListener('keydown', function k(e) { if (!SL) return document.removeEventListener('keydown', k); if (e.key === 'Escape') stop(); if (e.key === ' ' || e.key === 'ArrowRight') { SL.i++; show(); } });
+  show(); };
+
 // 同一個分頁重新整理不用再登入
 try { const s = JSON.parse(sessionStorage.getItem('lanyang3490-admin') || 'null'); if (s) { AUTH = s; boot(); } } catch (_) {}
 }
