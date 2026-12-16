@@ -431,6 +431,21 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .notice-ov{position:fixed;inset:0;z-index:7500;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,20,48,.7)}
 .notice-ov .box{background:#FFF8E7;border:3px solid var(--gold2);border-radius:24px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 0 30px rgba(255,210,122,.5);animation:duelIn .3s}
 .notice-ov b{font-family:Huninn,sans-serif;font-size:22px;color:var(--night)}.notice-ov p{font-size:18px;line-height:1.6;white-space:pre-wrap;margin:12px 0 16px}
+
+.btn.locked{filter:grayscale(.85);opacity:.55}.btn.locked::before{content:"🔒 "}
+.notice-ov .box.unlock{text-align:left}.notice-ov .box.unlock>b{display:block;text-align:center;margin-bottom:6px}
+.notice-ov .box.unlock h4{margin:10px 0 2px;color:var(--night);font-family:Huninn,sans-serif;font-size:18px}.notice-ov .box.unlock p{margin:0 0 6px;font-size:15px}
+.notice-ov .box.unlock .btn{width:100%;margin-top:10px}
+.ph h3{margin:0 0 4px;color:var(--night)}.ph-pick{display:flex;align-items:center;justify-content:center;text-align:center;min-height:150px;border:2.5px dashed var(--gold2);border-radius:18px;background:#FFF3D6;color:#8A6236;margin:8px 0;cursor:pointer;overflow:hidden}
+.ph-pick img{width:100%;max-height:260px;object-fit:contain;display:block}
+.ph input#phCap{width:100%;margin-bottom:8px}
+.ph-h{margin:14px 0 6px;color:var(--night)}
+.ph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ph-grid figure{margin:0;background:#fff;border-radius:12px;overflow:hidden;border:2px solid #F0E2BF;cursor:pointer}
+.ph-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#EEE}
+.ph-grid figcaption{font-size:12px;padding:4px 6px;line-height:1.4;color:var(--ink)}
+.ph-view{position:fixed;inset:0;z-index:8000;background:rgba(10,15,35,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;color:#fff;text-align:center}
+.ph-view img{max-width:100%;max-height:78vh;border-radius:12px}.ph-view figcaption{margin-top:10px;font-size:15px}
 </style>
 </head>
 <body>
@@ -440,7 +455,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
  <div id="map"></div>
  <div class="clouds"></div><div class="frame"></div>
  <div class="bar"><span class="pill" id="mode"></span><span class="pill" id="acc" hidden></span></div>
- <div class="dock"><button class="btn alt" id="gpsBtn"></button><button class="btn alt" id="allBtn"></button><button class="btn alt" id="modeBtn" style="display:none"></button><button class="btn" id="trBtn" style="background:#2E86AB;box-shadow:0 4px 0 #1F5F7A">🗣️ 翻譯機</button><button class="btn" id="tkBtn" style="background:#6A3FC9;box-shadow:0 4px 0 #4B2A96">🎫 交換車票</button></div>
+ <div class="dock"><button class="btn alt" id="gpsBtn"></button><button class="btn alt" id="allBtn"></button><button class="btn alt" id="modeBtn" style="display:none"></button><button class="btn" id="trBtn" style="background:#2E86AB;box-shadow:0 4px 0 #1F5F7A">🗣️ 翻譯機</button><button class="btn" id="tkBtn" style="background:#6A3FC9;box-shadow:0 4px 0 #4B2A96">🎫 交換車票</button><button class="btn" id="phBtn" style="background:#E0782B;box-shadow:0 4px 0 #A9561C">📸 光的照片</button></div>
  <button class="btn arrive" id="arriveBtn"></button><button class="btn arrive quiz" id="quizBtn"></button><button class="btn arrive fight" id="fightBtn"></button>
  <div class="hud" id="hud" aria-live="polite">
   <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="24" r="18" fill="#FFF3C4"/><path d="M22 34 C13 34 11 25 16 19 C19 15 22 12 22 12 C22 12 25 15 28 19 C33 25 31 34 22 34 Z" fill="#FFD54F" stroke="#E0A020" stroke-width="2"/><path d="M22 12 C22 8 25 5 29 5 C29 9 26 12 22 12 Z" fill="#7ED3A8" stroke="#3E9E6E" stroke-width="1.5"/><circle cx="18.5" cy="25" r="1.6" fill="#7A4B2A"/><circle cx="25.5" cy="25" r="1.6" fill="#7A4B2A"/><path d="M19.5 29 q2.5 2 5 0" stroke="#7A4B2A" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
@@ -545,14 +560,14 @@ const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: 
 const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
 function save() {
   S.dirty = true;
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, bossWon: S.bossWon, bossWins: S.bossWins, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, bossWon: S.bossWon, bossWins: S.bossWins, photoN: S.photoN || 0, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
     stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
 }
 const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
 if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
-  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.trN = SAVED.trN || 0; S.topic = SAVED.topic ?? null; S.topicsDone = SAVED.topicsDone || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.trN = SAVED.trN || 0; S.topic = SAVED.topic ?? null; S.topicsDone = SAVED.topicsDone || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.photoN = SAVED.photoN || 0; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
   if (CONFIG.test.on && (SAVED.v !== 3 || (SAVED.stations && SAVED.stations.length !== CONFIG.test.count))) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
@@ -581,6 +596,15 @@ function walker(at, color, cls = '') {
 }
 let me, mates = [], range;
 const trail = L.polyline([], { className: 'trail', interactive: false }).addTo(map); let lastTrail = null;
+// 把自己和隊友放到某個位置（回示範模式、重新打開時用）
+function placeAll(ll) {
+  me.pos = L.latLng(ll); me.m.setLatLng(me.pos); range && range.setLatLng(me.pos);
+  mates.forEach(w => { w.pos = L.latLng(me.pos.lat + w.off[0], me.pos.lng + w.off[1]); w.m.setLatLng(w.pos); w.m.setOpacity(1); });
+  trail.setLatLngs([]); lastTrail = null;
+}
+const LASTPOS = 'lanyang3490-lastpos-' + (CONFIG.test.on ? 'test' : 'jiaoxi');
+let lastPosSaved = 0;
+const saveLastPos = () => { if (Date.now() - lastPosSaved < 5000 || !me) return; lastPosSaved = Date.now(); try { localStorage.setItem(LASTPOS, JSON.stringify([me.pos.lat, me.pos.lng])); } catch (_) {} };
 function makeWalkers() {
   const c = COLORS[(S.profile.group - 1) % COLORS.length];
   me = walker(CONFIG.center, c); me.m.setZIndexOffset(1000);
@@ -750,6 +774,7 @@ function poiIcon(p) {
   return L.divIcon({ className: '', html: `<div class="sign poi-sign"><div class="st-ic mini${done ? ' done' : ''}"><span class="no">${done ? '★' : '?'}</span>${esc(label)}</div><div class="post"></div><div class="foot"></div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
 function poisAround() {
+  if (!unlocked('vote')) { if (poiMarks.size) { poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear(); } quizNear = null; $('quizBtn').classList.remove('on'); return; }
   if (!poiCenter) makePois(L.latLng(CONFIG.center));
   else if (me.pos.distanceTo(poiCenter) > POI.radius - 600) makePois(me.pos);
   let near = null, nd = Infinity;
@@ -1124,14 +1149,16 @@ function askFriend(f, qi = null) {
     $('okB').onclick = openTicket;
   };
 }
-$('tkBtn').onclick = () => S.profile && openTicket();
-$('trBtn').onclick = () => S.profile && openTranslator();
+$('tkBtn').onclick = () => S.profile && gate('friend') && openTicket();
+$('trBtn').onclick = () => S.profile && gate('trans') && openTranslator();
+$('phBtn').onclick = () => S.profile && gate('photo') && openPhotos();
 
 // ===== 合體技：大魔王要同組 3 人以上、30 秒內一起按才打得倒 =====
 const BOSS = { cell: 260, chance: 0.4, showRadius: 600, fightRadius: 30, need: 3, win: 20, window: 60 };
 const bossMarks = new Map(); let bossNear = null;
 const BOSS_SVG = () => MONSTERS.find(m => m.id === 'kiri').svg.replace('<svg ', '<svg style="filter:hue-rotate(-25deg) saturate(1.3) drop-shadow(0 0 12px rgba(255,210,122,.75))" ');
 function bossAround() {
+  if (!unlocked('boss')) { if (bossMarks.size) { bossMarks.forEach(m => map.removeLayer(m)); bossMarks.clear(); } bossNear = null; return; }
   const p = me.pos, mLat = 1 / 111320, C = BOSS.cell, ja = S.profile.lang === 'ja';
   const cy = Math.floor(p.lat / (C * mLat)), cx = Math.floor(p.lng / (C * mLat)), span = Math.ceil(BOSS.showRadius / C) + 1, want = new Map();
   for (let y = cy - span; y <= cy + span; y++) for (let x = cx - span; x <= cx + span; x++) {
@@ -1256,6 +1283,83 @@ const TRAINERS = [
   'data:image/webp;base64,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',
 ];
 const trainerOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return TRAINERS[h % TRAINERS.length]; };
+
+// ===== 功能分批開放（後台按「遊戲開始」後，每 10 分鐘開一個）=====
+const FEATS = [
+  { k: 'friend', min: 10, zh: ['🎫 交朋友', '按「交換車票」掃別人手機上的車票 QR，就能交朋友！台日好友 +250，同組也算。抽到的破冰題要一起聊完再按 OK。'], ja: ['🎫 友だちづくり', '「切符交換」で相手の切符 QR を読み取ると友だちに！日台の友だちは +250。出てきた質問で話してから OK を押そう。'] },
+  { k: 'trans', min: 20, zh: ['🗣️ 翻譯機＋話題卡', '跟日本夥伴說話卡住了嗎？按「翻譯機」說中文就會變日文。用話題卡聊完一題 +5！'], ja: ['🗣️ 翻訳機＋話題カード', '言葉に困ったら「翻訳機」。日本語で話すと中国語に。話題カードで話せたら +5！'] },
+  { k: 'vote', min: 30, zh: ['🗳️ 小關卡＋召集隊友', '地圖上出現橘色紙燈籠小站！走到旁邊跟同組一起投票答題，答對 +5。人不夠就按「召集隊友」。'], ja: ['🗳️ 小関門＋仲間を呼ぶ', '地図にオレンジのちょうちん駅が出現！近くで仲間と投票クイズ、正解 +5。人が足りなければ「仲間を呼ぶ」。'] },
+  { k: 'photo', min: 40, zh: ['📸 光的照片牆', '拍下你今天看見的光：新朋友、夥伴、礁溪的風景。上傳到照片牆，全場都看得到，前 5 張每張 +5！'], ja: ['📸 光の写真ウォール', '今日見つけた「光」を撮ろう：新しい友だち、仲間、礁渓の景色。写真ウォールに投稿すると全員が見られます。最初の5枚は1枚 +5！'] },
+  { k: 'boss', min: 50, zh: ['👑 霧之大魔王', '戴著皇冠的大魔王出現了！一個人打不倒，找 3 個以上夥伴一起按「合體技」！'], ja: ['👑 霧の大魔王', '王冠の大魔王が出現！一人では倒せない。3人以上で「合体技」を！'] },
+];
+const BTN_OF = { friend: 'tkBtn', trans: 'trBtn', photo: 'phBtn' };
+function unlocked(k) {
+  if (STAFF) return true;
+  const o = CFG.unlock && CFG.unlock[k]; if (o === 'on') return true; if (o === 'off') return false;
+  if (!CFG.startAt) return true; // 沒按「遊戲開始」＝全部開放（測試、說明會用）
+  const f = FEATS.find(x => x.k === k); return !f || Date.now() >= CFG.startAt + f.min * 60000;
+}
+function gate(k) {
+  if (unlocked(k)) return true;
+  toast(S.profile?.lang === 'ja' ? '🔒 まだ開放されていません。司会の案内を待ってね！' : '🔒 還沒開放，等主持人宣布喔！'); return false;
+}
+function paintLocks() { Object.entries(BTN_OF).forEach(([k, id]) => $(id)?.classList.toggle('locked', !unlocked(k))); }
+function checkUnlocks() {
+  if (!S.profile || !CFG.startAt) return paintLocks();
+  paintLocks();
+  const key = 'lanyang3490-unlock-' + MODE_NAME + '-' + CFG.startAt; let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
+  const fresh = FEATS.filter(f => unlocked(f.k) && !seen.includes(f.k));
+  if (!fresh.length) return;
+  try { localStorage.setItem(key, JSON.stringify(seen.concat(fresh.map(f => f.k)))); } catch (_) {}
+  const late = (Date.now() - CFG.startAt) / 60000 - fresh[fresh.length - 1].min > 5; // 晚到的人：一次列出已開放的功能
+  const ja = S.profile.lang === 'ja', el = document.createElement('div'); el.className = 'notice-ov';
+  el.innerHTML = `<div class="box unlock"><b>🔓 ${ja ? (late ? '開放中の機能' : '新しい機能が開放！') : (late ? '目前已開放的功能' : '新功能開放！')}</b>${fresh.map(f => { const t = ja ? f.ja : f.zh; return `<h4>${t[0]}</h4><p>${t[1]}</p>`; }).join('')}<button class="btn big" type="button">${ja ? 'わかった' : '知道了'}</button></div>`;
+  el.querySelector('button').onclick = () => el.remove(); document.body.appendChild(el);
+  try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch (_) {}
+}
+setInterval(checkUnlocks, 5000);
+
+// ===== 光的照片牆 =====
+const PHOTO_BONUS = 5, PHOTO_PTS = 5;
+const imgUrl = (fid, w = 800) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w${w}`;
+function shrink(file, max = 1280) {
+  return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.8)); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; });
+}
+async function openPhotos() {
+  const ja = S.profile.lang === 'ja', n = S.photoN || 0;
+  sheet(`<div class="ph"><h3>📸 ${ja ? '光の写真ウォール' : '光的照片牆'}</h3>
+    <p class="note">${ja ? '今日見つけた「光」を撮って投稿しよう。全員のウォールに表示されます。' : '拍下你今天看見的光，上傳後全場都看得到。'}${n < PHOTO_BONUS ? (ja ? `（あと ${PHOTO_BONUS - n} 枚 +${PHOTO_PTS}）` : `（還有 ${PHOTO_BONUS - n} 張可以 +${PHOTO_PTS}）`) : ''}</p>
+    <label class="ph-pick" id="phPick"><input type="file" accept="image/*" id="phFile" hidden><span id="phPrev">📷<br>${ja ? 'タップして撮影／選択' : '點這裡拍照或選照片'}</span></label>
+    <input id="phCap" maxlength="40" placeholder="${ja ? 'ひとこと（任意）例：台湾の友だちと！' : '說一句話（可不填）例：跟日本新朋友！'}">
+    <button class="btn big" id="phUp" disabled>${ja ? '投稿する' : '上傳'}</button>
+    <p class="note" style="margin-top:10px">${ja ? 'ほかの人が写っている場合は、本人にひと声かけてから投稿してね。' : '照片裡有別人的話，先問過對方再上傳喔。'}</p>
+    <h4 class="ph-h">${ja ? 'みんなの写真' : '大家的照片'}</h4><div class="ph-grid" id="phGrid"><p class="note">${ja ? '読み込み中…' : '載入中…'}</p></div>
+    <button class="btn alt big" id="phX" style="margin-top:10px">${ja ? '閉じる' : '關閉'}</button></div>`);
+  $('phX').onclick = closeSheet;
+  let data = null;
+  $('phFile').onchange = async () => { const f = $('phFile').files[0]; if (!f) return;
+    try { data = await shrink(f); $('phPrev').innerHTML = `<img src="${data}" alt="">`; $('phUp').disabled = false; } catch (_) { toast(ja ? '画像を読み込めませんでした' : '讀不到這張照片'); } };
+  $('phUp').onclick = async () => {
+    if (!data || !CONFIG.backend) return; const b = $('phUp'); b.disabled = true; b.textContent = ja ? '送信中…' : '上傳中…';
+    try {
+      const r = await fetch(CONFIG.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'photo', mode: MODE_NAME, id: uid(), name: S.profile.name, group: S.profile.group, nat: natOf(), cap: $('phCap').value.trim(), data }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.err);
+      S.photoN = (S.photoN || 0) + 1; save();
+      if (S.photoN <= PHOTO_BONUS) addSeeds(PHOTO_PTS, b, ja ? '光をキャッチ！' : '捕捉到光了！'); else toast(ja ? '投稿しました！' : '上傳成功！');
+      openPhotos();
+    } catch (e) { b.disabled = false; b.textContent = ja ? '投稿する' : '上傳'; toast(e.message === 'limit' ? (ja ? '投稿は1人10枚までです' : '每人最多上傳 10 張') : (ja ? '送信できませんでした。電波のいい所でもう一度' : '上傳失敗，到收訊好一點的地方再試一次')); }
+  };
+  try { const r = await fetch(`${CONFIG.backend}?photos=1&mode=${MODE_NAME}&t=${Date.now()}`); const j = await r.json(); const g = $('phGrid'); if (!g) return;
+    g.innerHTML = (j.photos || []).length ? j.photos.map(p => `<figure data-f="${esc(p.fid)}"><img loading="lazy" src="${imgUrl(p.fid, 400)}" alt=""><figcaption>${p.nat === 'jp' ? '🇯🇵' : '🇹🇼'} ${esc(p.name)}・${String(p.group).padStart(2, '0')}${p.cap ? `<br>${esc(p.cap)}` : ''}</figcaption></figure>`).join('') : `<p class="note">${ja ? 'まだ写真がありません。最初の1枚を！' : '還沒有照片，來當第一個吧！'}</p>`;
+    g.onclick = e => { const f = e.target.closest('figure'); if (!f) return; const v = document.createElement('div'); v.className = 'ph-view'; v.innerHTML = `<img src="${imgUrl(f.dataset.f, 1280)}" alt="">${f.querySelector('figcaption').outerHTML}`; v.onclick = () => v.remove(); document.body.appendChild(v); };
+  } catch (_) { const g = $('phGrid'); if (g) g.innerHTML = `<p class="note">${ja ? '読み込めませんでした' : '讀取失敗，稍後再試'}</p>`; }
+}
+
 // ===== 對決畫面 =====
 let BT = null;
 function startBattle() {
@@ -1555,14 +1659,19 @@ window.addEventListener('error', e => showErr(e.message));
 // ===== GPS 與點地圖 =====
 let watch = null;
 $('gpsBtn').onclick = () => {
-  if (S.gps) { navigator.geolocation.clearWatch(watch); S.gps = false; setModeText(); $('acc').hidden = true; me.tgt = null; me.pos = L.latLng(CONFIG.center); me.m.setLatLng(me.pos); mates.forEach(w => { w.pos = L.latLng(CONFIG.center); w.m.setLatLng(w.pos); w.m.setOpacity(1); });
-    trail.setLatLngs([]); lastTrail = null; map.setView(CONFIG.center, 17); return; }
+  if (S.gps && demoLocked()) return;
+  if (S.gps) { navigator.geolocation.clearWatch(watch); S.gps = false; setModeText(); $('acc').hidden = true; me.tgt = null; // 回示範模式：留在現在的位置，不跳回起點
+    placeAll(me.pos); map.setView(me.pos, 18);
+    // 測試版：離原本的關卡太遠（超過 300 公尺）就直接把關卡搬到身邊
+    if (CONFIG.test.on && (!S.built || me.pos.distanceTo(CONFIG.center) > 300)) buildTest(me.pos);
+    return; }
   if (!navigator.geolocation) return toast('這支手機不支援定位');
   watch = navigator.geolocation.watchPosition(p => {
     const ll = L.latLng(p.coords.latitude, p.coords.longitude), acc = Math.round(p.coords.accuracy);
     $('acc').hidden = false; $('acc').textContent = `GPS ±${acc}m`;
     if (!S.gps) { S.gps = true; setModeText(); me.pos = ll; me.m.setLatLng(ll); trail.setLatLngs([]); lastTrail = null; map.setView(ll, 18); mates.forEach(w => w.m.setOpacity(0));
       if (CONFIG.test.on && !S.built) buildTest(ll); }
+    saveLastPos();
     if (me.pos.distanceTo(ll) > Math.max(3, acc * 0.3)) { me.tgt = ll; me.speed = Math.max(1.2, me.pos.distanceTo(ll) / 2); }
   }, () => { if (!S.gps) toast('定位失敗：請允許定位，並用 Safari 或 Chrome 開啟'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
 };
@@ -1592,16 +1701,19 @@ if (PIN) setTimeout(drawPins, 500);
 map.on('click', e => {
   if (PIN) return pinAt(e.latlng);
   if (S.gps || !me) return;
-  me.tgt = e.latlng; me.speed = CONFIG.walkSpeedDemo;
+  if (demoLocked()) return toast(S.profile?.lang === 'ja' ? '本番は GPS で歩いて遊びます。位置情報を許可してください' : '正式版要用 GPS 實際走路，請允許定位');
+  me.tgt = e.latlng; me.speed = CONFIG.walkSpeedDemo; setTimeout(() => { lastPosSaved = 0; saveLastPos(); }, 4000);
 });
 function applyLang() {
   const ja = S.profile.lang === 'ja';
   $('ttl').textContent = ja ? '光の種' : '光的種子'; $('navMap').textContent = ja ? 'マップ' : '地圖'; $('navTt').textContent = ja ? '時刻' : '時刻'; $('navRk').textContent = ja ? 'ランク' : '排行';
   $('langBtn').textContent = ja ? '日' : '中'; document.documentElement.lang = ja ? 'ja' : 'zh-Hant';
   setModeText(); drawStations(); poiMarks.forEach(m => map.removeLayer(m)); poiMarks.clear();
+  $('trBtn').textContent = ja ? '🗣️ 翻訳機' : '🗣️ 翻譯機'; $('tkBtn').textContent = ja ? '🎫 切符交換' : '🎫 交換車票'; $('phBtn').textContent = ja ? '📸 光の写真' : '📸 光的照片'; paintLocks();
 }
 $('langBtn').onclick = () => { if (!S.profile) return; S.profile.lang = S.profile.lang === 'ja' ? 'zh' : 'ja'; save(); applyLang(); toast(S.profile.lang === 'ja' ? '日本語に切り替えました' : '已切換為中文'); };
-function setModeText() { $('mode').textContent = S.gps ? tx('gpsMode') : tx('demo'); $('gpsBtn').textContent = S.gps ? tx('back') : tx('gps'); $('allBtn').textContent = S.viewAll ? (S.profile.lang === 'ja' ? '📍 自分に戻る' : '📍 回到我身邊') : (S.profile.lang === 'ja' ? '🗺️ 全体を見る' : '🗺️ 看全部關卡'); $('modeBtn').textContent = CONFIG.test.on ? tx('toJx') : tx('toTest'); $('mode').textContent = (CONFIG.test.on ? '🧪 ' : '🏯 ') + $('mode').textContent; $('seedLbl').textContent = tx('seeds'); $('arriveBtn').textContent = tx('arrive'); $('tkBtn').textContent = S.profile.lang === 'ja' ? '🎫 切符・友だち' : '🎫 車票・好友'; $('trBtn').textContent = S.profile.lang === 'ja' ? '🗣️ 翻訳機' : '🗣️ 翻譯機'; }
+const demoLocked = () => !CONFIG.test.on && !CFG.allowDemo; // 礁溪正式版預設只能用 GPS，避免點地圖瞬間移動
+function setModeText() { $('gpsBtn').style.display = S.gps && demoLocked() ? 'none' : ''; $('mode').textContent = S.gps ? tx('gpsMode') : demoLocked() ? (S.profile?.lang === 'ja' ? '📍 位置情報を許可するとスタート' : '📍 允許定位後就能開始') : tx('demo'); $('gpsBtn').textContent = S.gps ? tx('back') : tx('gps'); $('allBtn').textContent = S.viewAll ? (S.profile.lang === 'ja' ? '📍 自分に戻る' : '📍 回到我身邊') : (S.profile.lang === 'ja' ? '🗺️ 全体を見る' : '🗺️ 看全部關卡'); $('modeBtn').textContent = CONFIG.test.on ? tx('toJx') : tx('toTest'); $('mode').textContent = (CONFIG.test.on ? '🧪 ' : '🏯 ') + $('mode').textContent; $('seedLbl').textContent = tx('seeds'); $('arriveBtn').textContent = tx('arrive'); $('tkBtn').textContent = S.profile.lang === 'ja' ? '🎫 切符・友だち' : '🎫 車票・好友'; $('trBtn').textContent = S.profile.lang === 'ja' ? '🗣️ 翻訳機' : '🗣️ 翻譯機'; }
 
 // ===== 列車時刻 =====
 $('ttGo').onclick = () => {
@@ -1692,7 +1804,28 @@ $('loginForm').onsubmit = e => { e.preventDefault(); const name = $('nm').value.
   ['test', 'jiaoxi'].forEach(m => { const k = 'lanyang3490-seeds-' + m, uk = userKey(k, prof);
     try { const raw = localStorage.getItem(uk); if (raw) { const o = JSON.parse(raw); o.profile = Object.assign(o.profile || {}, { lang, nat }); localStorage.setItem(k, JSON.stringify(o)); localStorage.removeItem(uk); back = true; } } catch (_) {} });
   if (back) return location.reload();
+  if (CONFIG.backend && !e.skipCloud) { cloudFind(prof, ok => { if (!ok) { const ev = { preventDefault() {}, skipCloud: true }; $('loginForm').onsubmit(ev); } }); return; }
   S.profile = prof; save(); const pl = document.createElement('div'); pl.className = 'kv-plane'; pl.innerHTML = '<svg viewBox="0 0 48 48"><path d="M4 24 L44 6 L30 42 L22 28 Z" fill="#FFF8E7" stroke="#F5B841" stroke-width="2" stroke-linejoin="round"/><path d="M22 28 L44 6 L26 31" fill="#E8EEF9" stroke="#F5B841" stroke-width="1.5" stroke-linejoin="round"/></svg>'; document.body.appendChild(pl); setTimeout(() => pl.remove(), 1100); setTimeout(() => { $('login').classList.remove('on'); start(); }, 450); };
+// 在後台找同暱稱＋組別的紀錄，找到就問要不要接續；done(true) 表示已接回並重新整理
+async function cloudFind(prof, done) {
+  const btn = $('goBtn'), txt = btn.textContent, ja = prof.lang === 'ja'; btn.disabled = true; btn.textContent = ja ? '確認中…' : '確認紀錄中…';
+  let f = null;
+  try { const c = new AbortController(); setTimeout(() => c.abort(), 6000);
+    const r = await fetch(`${CONFIG.backend}?find=1&mode=${MODE_NAME}&name=${encodeURIComponent(prof.name)}&group=${prof.group}&t=${Date.now()}`, { signal: c.signal });
+    f = (await r.json()).found; } catch (_) {}
+  btn.disabled = false; btn.textContent = txt;
+  if (!f || !f.save) return done(false);
+  const el = document.createElement('div'); el.className = 'notice-ov';
+  el.innerHTML = `<div class="box"><b>🎫 ${ja ? '前の記録が見つかりました' : '找到你之前的紀錄'}</b>
+    <p>${ja ? `光の種 ${f.seeds}・友だち ${f.meets}・モンスター ${f.kills}` : `光的種子 ${f.seeds} 顆・好友 ${f.meets} 位・打怪 ${f.kills} 隻`}<br><small style="color:#6a6a7a">${ja ? '同じニックネームとグループの記録です' : '這是同暱稱、同組別的紀錄'}</small></p>
+    <button class="btn big" type="button" data-a="1">${ja ? '続きから遊ぶ' : '接續這份紀錄'}</button>
+    <button class="btn alt big" type="button" data-a="0" style="margin-top:8px">${ja ? 'これは自分じゃない（最初から）' : '不是我，重新開始'}</button></div>`;
+  el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; el.remove();
+    if (b.dataset.a !== '1') return done(false);
+    try { const o = JSON.parse(f.save); o.profile = Object.assign(o.profile || {}, prof, { uid: String(f.id).replace(/-(test|jiaoxi)$/, '') }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) { return done(false); }
+    done(true); location.reload(); };
+  document.body.appendChild(el);
+}
 function fitAll() {
   const b = L.latLngBounds([CONFIG.hotel.at, ...placed().map(s => s.at)]);
   if (me && S.gps) b.extend(me.pos);
@@ -1703,20 +1836,27 @@ function start() {
   $('meName').textContent = S.profile.name; $('meDot').textContent = g; $('meDot').style.background = COLORS[(S.profile.group - 1) % COLORS.length];
   $('trainNo').value = '3490-' + g; $('seedN').textContent = S.seeds;
   makeWalkers(); applyLang(); map.setView(CONFIG.center, 18);
+  try { const lp = JSON.parse(localStorage.getItem(LASTPOS) || 'null'); if (lp && lp.length === 2) { placeAll(lp); map.setView(me.pos, 18); } } catch (_) {}
   requestAnimationFrame(loop);
   setTimeout(pollStatus, 1500);
   showGuide(() => {
-    if (CONFIG.test.on && !S.gps) $('gpsBtn').click(); // 測試版看完說明就定位，產生身邊的關卡
+    if (!S.gps) $('gpsBtn').click(); // 看完說明就開 GPS（測試版會產生身邊的關卡）
     if (SAVED?.profile) toast(`${tx('welcome')}，${S.profile.name}！${tx('seeds')} ${S.seeds}`);
   });
 }
 // ===== 後台同步：每分鐘把成績傳到 Google 試算表 =====
 const MODE_NAME = CONFIG.test.on ? 'test' : 'jiaoxi';
 function uid() { if (!S.profile.uid) { S.profile.uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); } return S.profile.uid; }
+// 雲端存檔（精簡版）：換手機、清掉瀏覽器、iPhone 加主畫面後都能找回
+function cloudSave() {
+  try { return JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, kills: S.kills, met: S.met, quiz: [...S.quiz], qUsed: S.qUsed, done: [...S.done], bossWon: S.bossWon, bossWins: S.bossWins,
+    trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, photoN: S.photoN || 0, modeBag: S.modeBag, lastMode: S.lastMode, beaten: [...S.beaten].slice(-300), picked: [...S.picked].slice(-600),
+    built: S.built, stations: S.built && CONFIG.test.on ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() }); } catch (_) { return ''; }
+}
 function sync(force) {
   if (!CONFIG.backend || !S.profile) return;
   if (!force && !S.dirty) return;
-  const body = JSON.stringify({ id: uid() + '-' + MODE_NAME, name: S.profile.name, group: S.profile.group, seeds: S.seeds, kills: S.kills, meets: S.met.length, boss: S.bossWins, nat: natOf(), mode: MODE_NAME });
+  const body = JSON.stringify({ id: uid() + '-' + MODE_NAME, name: S.profile.name, group: S.profile.group, seeds: S.seeds, kills: S.kills, meets: S.met.length, boss: S.bossWins, nat: natOf(), mode: MODE_NAME, save: cloudSave() });
   try { navigator.sendBeacon(CONFIG.backend, new Blob([body], { type: 'text/plain' })); S.dirty = false; } catch (_) {}
 }
 setInterval(() => { if (!document.hidden) sync(false); }, 60000);
@@ -1761,7 +1901,7 @@ async function pollStatus() {
 }
 setTimeout(pollStatus, 2000);
 function applyCfg(c) {
-  if (!c || STAFF) return; const oldHalf = half(); CFG = c;
+  if (!c || STAFF) return; const oldHalf = half(), oldLock = demoLocked(); CFG = c; if (S.profile && me && demoLocked() !== oldLock) setModeText(); checkUnlocks();
   if (half() !== oldHalf) { refreshSt(); }
   const ja = S.profile?.lang === 'ja';
   let ov = $('pauseOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'pauseOv'; ov.className = 'pause-ov'; document.body.appendChild(ov); }
