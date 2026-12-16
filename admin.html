@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光的種子 後台</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1E2F5C">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#14214A;--night2:#1E2F5C;--night3:#2E4A86;--gold:#FFD27A;--gold2:#F5B841;--warm:#FFF3D6;--paper:#FFF8E7;--ink:#26304F;--mute:#6B7593;--line:#E9DDC0;--red:#E2574C;--green:#3CB371}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#EEF0F7;color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif}
+h1,h2,h3,.hd b,.tabs button,.btn,.stat b,.aw h1,.aw .big{font-family:Huninn,"Noto Sans TC",sans-serif}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;border:2px solid #DCE2F0;border-radius:12px;padding:9px 11px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(245,184,65,.5);border-color:var(--gold2)}
+.btn{border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:linear-gradient(#FFE08F,#F5B841);color:#3A2A10;box-shadow:0 3px 0 #C98A1C;font-size:16px}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #C98A1C}
+.btn.alt{background:#fff;color:var(--night2);box-shadow:0 3px 0 #D3D9E8;border:2px solid #DCE2F0}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 3px 0 #A93A31}.btn.green{background:var(--green);color:#fff;box-shadow:0 3px 0 #2A8A52}
+.btn:disabled{opacity:.5}
+.note{color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 登入 */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 15%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 25%,#FFE9A8 0 1.5px,transparent 3px),radial-gradient(circle at 45% 60%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#101B40,#2E4A86)}
+.login form{width:100%;max-width:380px;background:rgba(20,33,74,.75);border:1.5px solid rgba(255,210,122,.6);border-radius:24px;padding:22px;color:var(--warm);box-shadow:0 0 40px rgba(10,18,45,.6)}
+.login h1{margin:0;color:var(--gold);font-size:30px;text-align:center}.login p{margin:4px 0 14px;text-align:center;color:#D9E2F7}
+.login label{display:block;font-size:13px;color:#D9E2F7;margin:10px 0 4px}
+.login .btn{width:100%;margin-top:16px}.login .err{color:#FFB4A8;min-height:20px;font-size:14px;margin-top:8px;text-align:center}
+
+/* 版面 */
+.app{display:none}.app.on{display:block}
+.hd{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,#1A2A55,#2E4A86);color:#fff;border-bottom:2px solid rgba(255,210,122,.55)}
+.hd .in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.hd b{color:var(--gold);font-size:20px}.hd .mode{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;font-size:13px}
+.hd .mode.test{background:#FF8A65}.hd .upd{font-size:12px;color:#CBD5F0;margin-left:auto}
+.hd .out{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px}
+.tabs{max-width:1240px;margin:0 auto;padding:0 10px;display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;color:#D9E2F7;padding:10px 14px;font-size:16px;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--gold);border-color:var(--gold)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.pane{display:none}.pane.on{display:block}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 0 rgba(30,47,92,.06);margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:19px;color:var(--night2)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+
+/* 總覽 */
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:14px}
+.stat{background:#fff;border-radius:16px;padding:12px 14px;border-top:4px solid var(--gold2)}
+.stat small{display:block;color:var(--mute);font-size:13px}.stat b{font-size:30px;line-height:1.2;color:var(--night2)}.stat em{font-style:normal;font-size:13px;color:var(--mute);margin-left:4px}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+.bar .g{width:34px;height:24px;border-radius:8px;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.bar .tr{flex:1;height:14px;background:#EEF1F8;border-radius:999px;overflow:hidden}.bar .tr i{display:block;height:100%;border-radius:999px}
+.bar b{width:64px;text-align:right}.bar small{width:44px;color:var(--mute);text-align:right}
+.rk{display:flex;gap:8px;padding:6px 8px;border-radius:10px;align-items:center}.rk:nth-child(even){background:#F7F8FC}
+.rk .no{width:28px;text-align:center;font-weight:700}.rk .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .nm small{color:var(--mute);margin-left:6px}.rk b{color:#C98A1C}
+.tbl-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tbl-tools input{flex:1;min-width:160px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid #EEF1F8;text-align:left;white-space:nowrap}
+th{background:#F7F8FC;cursor:pointer;user-select:none;position:sticky;top:0}th.num,td.num{text-align:right}
+td.off{color:#B0B6C8}
+
+/* 控制 */
+.big-toggle{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.big-toggle .st{font-size:22px;font-family:Huninn,sans-serif}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:2px solid #DCE2F0;background:#fff;border-radius:999px;padding:8px 16px;min-height:44px}
+.seg button.on{background:var(--night2);color:var(--gold);border-color:var(--night2)}
+.chk{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px}
+.chk label{display:flex;gap:10px;align-items:center;border:2px solid #DCE2F0;border-radius:14px;padding:10px 12px;cursor:pointer}
+.chk input{width:22px;height:22px;flex:none}.chk label small{display:block;color:var(--mute);font-size:12px}
+.light{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.light .nm{flex:1}.light .nm small{display:block;color:var(--mute);font-size:12px}
+.light .lamp{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff}
+.lamp.free{background:var(--green)}.lamp.one{background:#F2B51E}.lamp.full{background:var(--red)}.lamp.none{background:#B0B6C8}
+.light button{width:44px;height:44px;border-radius:50%;border:2px solid #DCE2F0;background:#fff;font-size:22px}
+
+/* 公告 */
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.presets button{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:14px}
+.cur{background:var(--paper);border:2px solid var(--gold2);border-radius:14px;padding:12px;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* 頒獎（投影） */
+.aw{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;overflow:hidden;cursor:pointer;
+  background:radial-gradient(circle at 12% 18%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 82% 12%,#FFE9A8 0 2px,transparent 4px),radial-gradient(circle at 64% 40%,#fff 0 1px,transparent 2px),radial-gradient(circle at 28% 72%,#FFE9A8 0 2px,transparent 4px),radial-gradient(circle at 90% 80%,#fff 0 1.5px,transparent 3px),radial-gradient(ellipse at 50% 120%,#3B5590 0,#1E2F5C 45%,#0C1430 100%)}
+.aw.on{display:flex}
+.aw .top{position:absolute;top:3vh;left:0;right:0;font-size:2.2vh;color:#CBD5F0;letter-spacing:2px}
+.aw h1{font-size:7vh;margin:0 0 3vh;color:var(--gold);text-shadow:0 0 30px rgba(255,210,122,.7)}
+.aw .big{font-size:15vh;line-height:1.05;margin:0;text-shadow:0 0 40px rgba(255,210,122,.6)}
+.aw .sub{font-size:4.2vh;margin-top:2vh;color:var(--warm)}
+.aw .who{font-size:2.8vh;margin-top:3vh;color:#D9E2F7;max-width:80vw}
+.aw .q{font-size:20vh;color:rgba(255,255,255,.85);animation:pulse 1s ease-in-out infinite}
+.aw .pop{animation:pop .6s cubic-bezier(.3,1.5,.5,1)}
+.aw .hint{position:absolute;bottom:3vh;left:0;right:0;font-size:1.8vh;color:rgba(255,255,255,.45)}
+.aw .x{position:absolute;top:2vh;right:2vw;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:8px 14px;font-size:14px}
+.conf{position:absolute;top:-4vh;width:1.2vh;height:2vh;border-radius:2px;animation:fall linear forwards}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.6}}@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.awlist label{display:flex;gap:10px;align-items:center;padding:6px 0}.awlist input{width:20px;height:20px}
+</style>
+</head>
+<body>
+
+<section class="login" id="login">
+ <form id="lf" novalidate>
+  <h1>光的種子・後台</h1>
+  <p>蘭陽停靠站　扶青第 37 站</p>
+  <label for="lu">帳號</label><input id="lu" autocomplete="username" inputmode="numeric">
+  <label for="lp">密碼</label><input id="lp" type="password" autocomplete="current-password" inputmode="numeric">
+  <label for="lm">資料</label><select id="lm"><option value="jiaoxi">礁溪正式版</option><option value="test">附近測試版</option></select>
+  <button class="btn" type="submit" id="lb">登入</button>
+  <div class="err" id="le"></div>
+ </form>
+</section>
+
+<div class="app" id="app">
+ <div class="hd">
+  <div class="in"><b>光的種子 後台</b><span class="mode" id="hMode"></span><span class="upd" id="hUpd"></span><button class="out" id="hOut">登出</button></div>
+  <nav class="tabs" id="tabs">
+   <button data-p="ov" class="on">📊 總覽</button><button data-p="ctl">🎛️ 遊戲控制</button><button data-p="nt">📣 公告</button><button data-p="ex">📥 匯出</button><button data-p="aw">🏆 頒獎</button>
+  </nav>
+ </div>
+ <main>
+  <!-- 總覽 -->
+  <section class="pane on" id="p-ov">
+   <div class="stats" id="stats"></div>
+   <div class="grid">
+    <div class="card"><h2>🚃 各組種子數</h2><div id="gBars"></div></div>
+    <div>
+     <div class="card"><h2>✨ 個人種子 前 10</h2><div id="tSeeds"></div></div>
+     <div class="card"><h2>🤝 好友王 前 10</h2><div id="tMeets"></div></div>
+     <div class="card"><h2>⚔️ 打怪王 前 10</h2><div id="tKills"></div></div>
+    </div>
+   </div>
+   <div class="card"><h2>👥 全部玩家</h2>
+    <div class="tbl-tools"><input id="q" placeholder="搜尋暱稱或組別" type="search"><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="auto" checked style="width:20px;height:20px">每 20 秒自動更新</label><button class="btn alt" id="reBtn">🔄 立即更新</button></div>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="note">「最後更新」是玩家手機最後一次上傳的時間；超過 10 分鐘沒上傳顯示為灰色。玩家約每分鐘上傳一次。</p>
+   </div>
+  </section>
+
+  <!-- 遊戲控制 -->
+  <section class="pane" id="p-ctl">
+   <div class="grid">
+    <div>
+     <div class="card"><h2>⏯️ 遊戲狀態</h2>
+      <div class="big-toggle"><span class="st" id="pState"></span><button class="btn" id="pBtn"></button></div>
+      <p class="note">暫停時，所有玩家手機會蓋上「遊戲暫停中」畫面（紀錄不會不見）。約 15～30 秒內全部生效。</p>
+     </div>
+     <div class="card"><h2>🕑 上下半場</h2>
+      <div class="seg" id="halfSeg"><button data-h="0">自動（15:15 換場）</button><button data-h="1">上半場</button><button data-h="2">下半場</button></div>
+      <p class="note">上半場：1～10 組玩 A 區、11～20 組玩 B 區；下半場對調。</p>
+     </div>
+     <div class="card"><h2>🎮 打怪小遊戲開關</h2>
+      <div class="chk" id="mChk"></div>
+      <button class="btn" id="mSave">套用</button> <span class="note" id="mNote"></span>
+      <p class="note">全部取消勾選＝全部開放。已經遇到的怪物，下一次對決才會換成開放中的遊戲。</p>
+     </div>
+    </div>
+    <div class="card"><h2>🚦 大關卡燈號</h2><div id="lights"></div>
+     <p class="note">跟關主頁面（遊戲網址加 ?staff=1）是同一份資料，這裡改了關主手機也會看到。</p></div>
+   </div>
+  </section>
+
+  <!-- 公告 -->
+  <section class="pane" id="p-nt">
+   <div class="grid">
+    <div class="card"><h2>📣 發送全場公告</h2>
+     <div class="presets" id="presets"></div>
+     <label class="note" for="nZh">中文</label><textarea id="nZh" rows="3" maxlength="200" placeholder="例如：15:50 請回到中天飯店 2F 四季廳集合"></textarea>
+     <label class="note" for="nJa">日文（可留空，日本玩家會看到中文）</label><textarea id="nJa" rows="3" maxlength="200"></textarea>
+     <div class="row"><button class="btn alt" id="nTr">🔁 中文自動翻成日文</button><button class="btn" id="nSend">📣 發送給所有玩家</button></div>
+     <p class="note">玩家手機約 15～30 秒內跳出公告並震動，同一則只會跳一次。</p>
+    </div>
+    <div class="card"><h2>目前的公告</h2><div id="nCur" class="note">沒有公告</div>
+     <div class="row"><button class="btn alt" id="nClear">清除公告</button></div></div>
+   </div>
+  </section>
+
+  <!-- 匯出 -->
+  <section class="pane" id="p-ex">
+   <div class="card"><h2>📥 匯出成績（Excel 可直接開）</h2>
+    <div class="row"><button class="btn" id="xP">👥 全部玩家成績.csv</button><button class="btn" id="xG">🚃 各組成績.csv</button><button class="btn alt" id="xA">🏆 得獎名單.csv</button></div>
+    <p class="note">匯出的是按下當下後台最新的資料。Google 試算表的「players」工作表也有完整原始資料。</p>
+   </div>
+  </section>
+
+  <!-- 頒獎 -->
+  <section class="pane" id="p-aw">
+   <div class="grid">
+    <div class="card"><h2>🏆 頒獎模式（投影用）</h2>
+     <div class="awlist" id="awList"></div>
+     <button class="btn" id="awGo" style="margin-top:10px">▶️ 開始頒獎（全螢幕）</button>
+     <p class="note">按空白鍵、→ 或點一下畫面：先出現「？」，再按一次揭曉。← 上一步，Esc 離開。開始的那一刻會抓最新成績。</p>
+    </div>
+    <div class="card"><h2>👀 預覽目前名次</h2><div id="awPrev" class="note">載入中…</div></div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div class="aw" id="aw"></div>
+
+<script>
+{
+// ===== 設定：要跟遊戲 index.html 的 CONFIG.backend 一樣 =====
+const BACKEND = 'https://script.google.com/macros/s/AKfycbxVZG8hgffyejwmehVvI_ab9zikKoBV9othWvGxorc9gOeqPsY5oZmR0yV8ays_d9TMCg/exec';
+const STATIONS = [
+  { id: 1, zone: 'A', name: '礁溪溫泉廣場' }, { id: 2, zone: 'A', name: '礁溪火車站' }, { id: 3, zone: 'A', name: '湯圍溝溫泉公園' },
+  { id: 4, zone: 'B', name: '礁溪地景廣場' }, { id: 5, zone: 'B', name: '礁溪溫泉公園' }, { id: 6, zone: 'B', name: '第六關（暫定）' }];
+const CAP = 2; // 每關同時最多幾隊（跟遊戲 CONFIG.stationCap 一樣）
+const GROUPS = 20;
+const MODES = [['rps', '✊ 猜拳對決', '反應速度'], ['beat', '🎵 節奏光圈', '專注力・手眼協調'], ['sling', '🎯 彈弓光種', '空間判斷'],
+  ['memo', '🃏 蘭陽食材翻翻樂', '短期記憶'], ['cups', '🥤 疊杯大挑戰', '按步驟做事'], ['judge', '⭕ 對或錯，滑一邊！', '判斷力']];
+const PRESETS = [['集合', '請各組回到中天飯店 2F 四季廳集合！', '各グループは中天ホテル2F「四季庁」に集合してください！'],
+  ['剩 10 分鐘', '遊戲剩下 10 分鐘，把握時間！', '残り10分です。がんばって！'],
+  ['下半場開始', '下半場開始！請看地圖，前往另一區的關卡。', '後半スタート！地図を見て、もう一方のエリアへ。'],
+  ['注意安全', '過馬路請注意安全，不要邊走邊看手機。', '道路を渡るときは安全に。歩きスマホはやめましょう。'],
+  ['大魔王出現', '霧之大魔王出現了！找同組夥伴一起打倒它！', '霧の大魔王が出た！仲間と一緒に倒そう！']];
+const COLORS = ['#FF7A7A','#FF9F43','#F7C948','#7ED957','#3CC6A8','#4AB3F4','#5B8DEF','#9B7CF2','#E57ADB','#FF6F91','#C98B5C','#8BC34A','#00BCD4','#3F51B5','#E91E63','#FF5722','#795548','#607D8B','#26A69A','#AB47BC'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gNo = g => String(g).padStart(2, '0'), gCol = g => COLORS[(g - 1 + COLORS.length) % COLORS.length];
+const fmt = n => Number(n || 0).toLocaleString('zh-TW');
+let AUTH = null, D = null, sortK = 'seeds', sortD = -1, timer = 0;
+
+// ===== 連線 =====
+async function get(extra = '') {
+  const u = `${BACKEND}?admin=1&mode=${AUTH.mode}&u=${encodeURIComponent(AUTH.u)}&p=${encodeURIComponent(AUTH.p)}&t=${Date.now()}${extra}`;
+  const r = await fetch(u); return r.json();
+}
+async function post(body) {
+  const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ type: 'admin', mode: AUTH.mode, u: AUTH.u, p: AUTH.p }, body)) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.err === 'auth' ? '帳號密碼錯誤' : '儲存失敗'); return j;
+}
+const toast = (m) => { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1E2F5C;color:#fff;padding:10px 18px;border-radius:999px;z-index:200;border:1px solid #FFD27A;transition:opacity .3s'; document.body.appendChild(t); } t.textContent = m; t.style.opacity = 1; clearTimeout(t.h); t.h = setTimeout(() => t.style.opacity = 0, 2200); };
+
+// ===== 登入 =====
+$('lf').onsubmit = async e => {
+  e.preventDefault(); $('le').textContent = ''; $('lb').disabled = true; $('lb').textContent = '登入中…';
+  AUTH = { u: $('lu').value.trim(), p: $('lp').value, mode: $('lm').value };
+  try { const j = await get(); if (!j.ok) throw new Error('帳號或密碼錯誤'); D = j;
+    try { sessionStorage.setItem('lanyang3490-admin', JSON.stringify(AUTH)); } catch (_) {} boot();
+  } catch (err) { $('le').textContent = err.message === 'Failed to fetch' ? '連不到後台，請檢查網路或 Apps Script 是否已部署新版本' : err.message; AUTH = null; }
+  $('lb').disabled = false; $('lb').textContent = '登入';
+};
+$('hOut').onclick = () => { try { sessionStorage.removeItem('lanyang3490-admin'); } catch (_) {} location.reload(); };
+
+function boot() {
+  $('login').style.display = 'none'; $('app').classList.add('on');
+  $('hMode').textContent = AUTH.mode === 'test' ? '附近測試版' : '礁溪正式版'; $('hMode').classList.toggle('test', AUTH.mode === 'test');
+  buildStatic(); refresh();
+  timer = setInterval(() => { if ($('auto').checked && !document.hidden) refresh(true); }, 20000);
+}
+async function refresh(quiet) {
+  try { const j = await get(); if (!j.ok) { if (j.err === 'auth') $('hOut').click(); return; } D = j; render(); }
+  catch (_) { if (!quiet) toast('讀取失敗，稍後再試'); }
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p)); };
+$('reBtn').onclick = () => refresh();
+
+// ===== 計算 =====
+function groupsOf(ps) {
+  const gs = {}; for (let g = 1; g <= GROUPS; g++) gs[g] = { group: g, seeds: 0, people: 0, kills: 0, meets: 0, names: [] };
+  ps.forEach(p => { const g = gs[p.group] || (gs[p.group] = { group: p.group, seeds: 0, people: 0, kills: 0, meets: 0, names: [] });
+    g.seeds += +p.seeds || 0; g.people++; g.kills += +p.kills || 0; g.meets += +p.meets || 0; g.names.push(p.name); });
+  return Object.values(gs).sort((a, b) => b.seeds - a.seeds || a.group - b.group);
+}
+const topBy = (ps, k) => ps.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (b.seeds || 0) - (a.seeds || 0));
+
+// ===== 畫面 =====
+function render() {
+  const ps = D.players || [], now = D.at || Date.now(), act = ps.filter(p => now - p.last < 600000).length;
+  const tw = ps.filter(p => p.nat !== 'jp').length, jp = ps.length - tw, sum = k => ps.reduce((a, p) => a + (+p[k] || 0), 0);
+  $('hUpd').textContent = '更新於 ' + new Date(now).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $('stats').innerHTML = [['玩家', ps.length, '人'], ['10 分鐘內有上傳', act, '人'], ['台灣／日本', `${tw}／${jp}`, ''], ['全場光的種子', fmt(sum('seeds')), '顆'],
+    ['好友總數', fmt(sum('meets')), '位'], ['打倒怪物', fmt(sum('kills')), '隻'], ['合體技', fmt(sum('boss')), '次']]
+    .map(([a, b, c]) => `<div class="stat"><small>${a}</small><b>${b}</b><em>${c}</em></div>`).join('');
+  const gs = groupsOf(ps), gmax = Math.max(1, ...gs.map(g => g.seeds));
+  $('gBars').innerHTML = gs.map((g, i) => `<div class="bar"><span class="g" style="background:${gCol(g.group)}">${gNo(g.group)}</span><div class="tr"><i style="width:${g.seeds / gmax * 100}%;background:${gCol(g.group)}"></i></div><b>${fmt(g.seeds)}</b><small>${g.people} 人</small>${i < 3 && g.seeds ? ['🥇', '🥈', '🥉'][i] : '　'}</div>`).join('');
+  const top = (k, unit) => topBy(ps, k).slice(0, 10).map((p, i) => `<div class="rk"><span class="no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}<small>${gNo(p.group)} 組 ${p.nat === 'jp' ? '🇯🇵' : '🇹🇼'}</small></span><b>${fmt(p[k])}</b>${unit}</div>`).join('') || '<p class="note">還沒有資料</p>';
+  $('tSeeds').innerHTML = top('seeds', '顆'); $('tMeets').innerHTML = top('meets', '位'); $('tKills').innerHTML = top('kills', '隻');
+  drawTable(); drawCtl(); drawNotice(); drawAwPrev();
+}
+const COLS = [['name', '暱稱'], ['group', '組別', 1], ['nat', '國籍'], ['seeds', '種子', 1], ['meets', '好友', 1], ['kills', '打怪', 1], ['boss', '合體技', 1], ['last', '最後更新', 1]];
+function drawTable() {
+  const q = $('q').value.trim().toLowerCase(), now = D.at || Date.now();
+  let ps = (D.players || []).filter(p => !q || String(p.name).toLowerCase().includes(q) || gNo(p.group) === q.padStart(2, '0'));
+  ps = ps.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? String(x).localeCompare(String(y), 'zh-TW') : (x || 0) - (y || 0)) * sortD; });
+  $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, t, n]) => `<th data-k="${k}" class="${n ? 'num' : ''}">${t}${sortK === k ? (sortD < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    ps.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${gNo(p.group)}</td><td>${p.nat === 'jp' ? '🇯🇵 日本' : '🇹🇼 台灣'}</td><td class="num">${fmt(p.seeds)}</td><td class="num">${p.meets || 0}</td><td class="num">${p.kills || 0}</td><td class="num">${p.boss || 0}</td><td class="num ${now - p.last > 600000 ? 'off' : ''}">${p.last ? new Date(p.last).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) : '—'}</td></tr>`).join('') + '</tbody>';
+  $('tbl').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'name' ? 1 : -1; } drawTable(); });
+}
+$('q').oninput = () => D && drawTable();
+
+// ===== 遊戲控制 =====
+function buildStatic() {
+  $('mChk').innerHTML = MODES.map(([k, t, s]) => `<label><input type="checkbox" value="${k}"><span>${t}<small>練習：${s}</small></span></label>`).join('');
+  $('presets').innerHTML = PRESETS.map(([t], i) => `<button data-i="${i}">${t}</button>`).join('');
+  $('presets').onclick = e => { const b = e.target.closest('button'); if (!b) return; const P = PRESETS[+b.dataset.i]; $('nZh').value = P[1]; $('nJa').value = P[2]; };
+  $('awList').innerHTML = AWARDS.map((a, i) => `<label><input type="checkbox" data-i="${i}" checked>${a.title}</label>`).join('');
+}
+function drawCtl() {
+  const c = D.cfg || {};
+  $('pState').textContent = c.paused ? '⏸️ 暫停中' : '▶️ 進行中';
+  $('pBtn').textContent = c.paused ? '▶️ 恢復遊戲' : '⏸️ 暫停全場遊戲'; $('pBtn').className = 'btn ' + (c.paused ? 'green' : 'red');
+  document.querySelectorAll('#halfSeg button').forEach(b => b.classList.toggle('on', +b.dataset.h === (c.half || 0)));
+  if (!$('mChk').dataset.dirty) document.querySelectorAll('#mChk input').forEach(x => x.checked = !c.modes || !c.modes.length || c.modes.includes(x.value));
+  const st = D.status || {};
+  $('lights').innerHTML = STATIONS.map(s => { const n = st[s.id], k = n == null ? 'none' : n >= CAP ? 'full' : n ? 'one' : 'free';
+    return `<div class="light"><span class="lamp ${k}">${n ?? '–'}</span><span class="nm">${s.zone} 區・第 ${s.id} 關<small>${esc(s.name)}</small></span><button data-s="${s.id}" data-d="-1" aria-label="減少">－</button><button data-s="${s.id}" data-d="1" aria-label="增加">＋</button></div>`; }).join('');
+}
+$('pBtn').onclick = async () => { const to = !(D.cfg || {}).paused;
+  if (to && !confirmBox('確定要暫停全場遊戲嗎？所有玩家手機都會被蓋住。')) return;
+  try { const j = await post({ act: 'cfg', paused: to }); D.cfg = j.cfg; drawCtl(); toast(to ? '已暫停全場遊戲' : '遊戲已恢復'); } catch (e) { toast(e.message); } };
+$('halfSeg').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+  try { const j = await post({ act: 'cfg', half: +b.dataset.h }); D.cfg = j.cfg; drawCtl(); toast('已切換：' + b.textContent); } catch (err) { toast(err.message); } };
+$('mChk').onchange = () => { $('mChk').dataset.dirty = 1; $('mNote').textContent = '尚未套用'; };
+$('mSave').onclick = async () => { const on = [...document.querySelectorAll('#mChk input:checked')].map(x => x.value);
+  try { const j = await post({ act: 'cfg', modes: on.length === MODES.length ? [] : on }); D.cfg = j.cfg; delete $('mChk').dataset.dirty; $('mNote').textContent = ''; drawCtl(); toast(on.length ? `已開放 ${on.length} 款小遊戲` : '已設為全部開放'); } catch (e) { toast(e.message); } };
+$('lights').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const id = +b.dataset.s, st = D.status || (D.status = {});
+  const n = Math.max(0, Math.min(CAP, (st[id] || 0) + +b.dataset.d)); st[id] = n; drawCtl();
+  try { await post({ act: 'light', station: id, count: n }); } catch (err) { toast(err.message); } };
+// 頁面內的確認框（不用 confirm，避免被瀏覽器擋）
+function confirmBox(msg) { return window.__ok === msg ? (window.__ok = null, true) : (toast(msg + '（再按一次確認）'), window.__ok = msg, setTimeout(() => { if (window.__ok === msg) window.__ok = null; }, 4000), false); }
+
+// ===== 公告 =====
+function drawNotice() { const n = (D.cfg || {}).notice;
+  $('nCur').innerHTML = n ? `<div class="cur">${esc(n.zh)}${n.ja ? `\n\n🇯🇵 ${esc(n.ja)}` : ''}</div><p class="note">發送於 ${new Date(n.id).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}</p>` : '沒有公告'; }
+$('nTr').onclick = async () => { const q = $('nZh').value.trim(); if (!q) return toast('先輸入中文');
+  $('nTr').disabled = true; try { const r = await fetch(`${BACKEND}?tr=1&from=zh-TW&to=ja&q=${encodeURIComponent(q)}&t=${Date.now()}`); const j = await r.json(); if (j.ok) $('nJa').value = j.text; else toast('翻譯失敗'); } catch (_) { toast('翻譯失敗'); } $('nTr').disabled = false; };
+$('nSend').onclick = async () => { const zh = $('nZh').value.trim(), ja = $('nJa').value.trim(); if (!zh && !ja) return toast('請輸入公告內容');
+  if (!confirmBox('確定發送給所有玩家？')) return;
+  try { const j = await post({ act: 'notice', zh, ja }); D.cfg = j.cfg; drawNotice(); toast('公告已發送'); } catch (e) { toast(e.message); } };
+$('nClear').onclick = async () => { try { const j = await post({ act: 'clearNotice' }); D.cfg = j.cfg; drawNotice(); toast('已清除公告'); } catch (e) { toast(e.message); } };
+
+// ===== 匯出 =====
+function dl(name, rows) {
+  const csv = '﻿' + rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+$('xP').onclick = async () => { await refresh(true); const ps = topBy(D.players || [], 'seeds');
+  dl(`光的種子 玩家成績 ${stamp()}.csv`, [['名次', '暱稱', '組別', '國籍', '光的種子', '好友數', '打怪數', '合體技', '最後更新'], ...ps.map((p, i) => [i + 1, p.name, gNo(p.group), p.nat === 'jp' ? '日本' : '台灣', p.seeds, p.meets, p.kills, p.boss, p.last ? new Date(p.last).toLocaleString('zh-TW') : ''])]); };
+$('xG').onclick = async () => { await refresh(true); const gs = groupsOf(D.players || []);
+  dl(`光的種子 各組成績 ${stamp()}.csv`, [['名次', '組別', '光的種子', '人數', '好友數', '打怪數', '成員'], ...gs.map((g, i) => [i + 1, gNo(g.group), g.seeds, g.people, g.meets, g.kills, g.names.join('、')])]); };
+$('xA').onclick = async () => { await refresh(true); dl(`光的種子 得獎名單 ${stamp()}.csv`, [['獎項', '得獎', '成績'], ...AWARDS.map(a => { const w = a.pick(D.players || []); return [a.title.replace(/^\S+\s/, ''), w ? w.name : '從缺', w ? w.score : '']; })]); };
+
+// ===== 頒獎 =====
+const gWin = n => ps => { const g = groupsOf(ps)[n]; return g && g.seeds ? { big: `第 ${gNo(g.group)} 節車廂`, sub: `光的種子 ${fmt(g.seeds)} 顆・${g.people} 人`, who: g.names.join('、'), name: `第 ${gNo(g.group)} 組`, score: g.seeds, col: gCol(g.group) } : null; };
+const pWin = (k, unit) => ps => { const p = topBy(ps, k)[0]; return p && p[k] ? { big: p.name, sub: `${fmt(p[k])} ${unit}`, who: `第 ${gNo(p.group)} 節車廂　${p.nat === 'jp' ? '🇯🇵 日本' : '🇹🇼 台灣'}`, name: `${p.name}（${gNo(p.group)} 組）`, score: p[k] } : null; };
+const AWARDS = [
+  { title: '🥉 各組第三名', pick: gWin(2) }, { title: '🥈 各組第二名', pick: gWin(1) }, { title: '🥇 各組第一名', pick: gWin(0) },
+  { title: '🤝 最多好友獎', pick: pWin('meets', '位好友') }, { title: '✨ 個人種子王', pick: pWin('seeds', '顆光的種子') }, { title: '⚔️ 打怪王', pick: pWin('kills', '隻怪物') }];
+function drawAwPrev() { const ps = D.players || [];
+  $('awPrev').innerHTML = AWARDS.map(a => { const w = a.pick(ps); return `<div class="rk"><span class="nm">${a.title}</span><b>${w ? esc(w.name) : '從缺'}</b>${w ? `<span class="note">${fmt(w.score)}</span>` : ''}</div>`; }).join(''); }
+let AW = null;
+$('awGo').onclick = async () => {
+  await refresh(true); const ps = D.players || [];
+  const list = [...document.querySelectorAll('#awList input:checked')].map(x => AWARDS[+x.dataset.i]).map(a => ({ a, w: a.pick(ps) }));
+  if (!list.length) return toast('請至少勾選一個獎項');
+  AW = { list, step: 0 }; $('aw').classList.add('on'); try { await $('aw').requestFullscreen?.(); } catch (_) {} drawAw();
+};
+function drawAw() {
+  const el = $('aw'), total = AW.list.length * 2 + 1, s = AW.step;
+  if (s >= total - 1) { el.innerHTML = `<div class="top">蘭陽停靠站・扶青第 37 站</div><h1 class="pop">恭喜所有得獎者！</h1><p class="sub">謝謝每一道光 ✨</p><div class="hint">Esc 離開</div><button class="x" id="awX">✕ 離開</button>`; confetti(80); }
+  else { const { a, w } = AW.list[Math.floor(s / 2)], reveal = s % 2 === 1;
+    el.innerHTML = `<div class="top">蘭陽停靠站・扶青第 37 站　光的種子頒獎</div><h1>${a.title}</h1>` +
+      (!reveal ? '<div class="q">？</div>' : w ? `<p class="big pop" style="${w.col ? `color:${w.col};text-shadow:0 0 40px ${w.col}` : ''}">${esc(w.big)}</p><p class="sub">${esc(w.sub)}</p><p class="who">${esc(w.who)}</p>` : '<p class="big pop">從缺</p>') +
+      `<div class="hint">空白鍵／→ 下一步　← 上一步　Esc 離開（${s + 1}/${total}）</div><button class="x" id="awX">✕ 離開</button>`;
+    if (reveal && w) confetti(60); }
+  $('awX').onclick = e => { e.stopPropagation(); closeAw(); };
+}
+function confetti(n) { const el = $('aw'), cs = ['#FFD27A', '#F5B841', '#FF8A7A', '#7FB0FF', '#7EDBA0', '#fff'];
+  for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cs[i % cs.length];
+    c.style.animationDuration = 2.2 + Math.random() * 2 + 's'; c.style.animationDelay = Math.random() * .6 + 's'; el.appendChild(c); setTimeout(() => c.remove(), 5000); } }
+function closeAw() { AW = null; $('aw').classList.remove('on'); $('aw').innerHTML = ''; try { document.fullscreenElement && document.exitFullscreen(); } catch (_) {} }
+const awMove = d => { if (!AW) return; const total = AW.list.length * 2 + 1; AW.step = Math.max(0, Math.min(total - 1, AW.step + d)); drawAw(); };
+$('aw').onclick = () => awMove(1);
+document.addEventListener('keydown', e => { if (!AW) return;
+  if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'Enter') { e.preventDefault(); awMove(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); awMove(-1); }
+  else if (e.key === 'Escape') closeAw(); });
+// 同一個分頁重新整理不用再登入
+try { const s = JSON.parse(sessionStorage.getItem('lanyang3490-admin') || 'null'); if (s) { AUTH = s; boot(); } } catch (_) {}
+}
+</script>
+</body>
+</html>
