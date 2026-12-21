@@ -112,6 +112,7 @@ td.off{color:#B0B6C8}
 .slide img{max-width:92vw;max-height:80vh;border-radius:14px;box-shadow:0 0 50px rgba(255,210,122,.35);animation:pop .6s}
 .slide p{font-size:3.2vh;margin:2vh 0 0;font-family:Huninn,sans-serif}.slide small{color:#CBD5F0;font-size:2vh}
 .slide .x{position:absolute;top:2vh;right:2vw;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:8px 14px}
+.ms{display:grid;gap:8px;margin-bottom:10px}.ms label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ms input{width:110px}
 </style>
 </head>
 <body>
@@ -166,6 +167,13 @@ td.off{color:#B0B6C8}
       <div class="big-toggle"><span class="st" id="sState"></span><button class="btn" id="sBtn"></button></div>
       <div id="feats" style="margin-top:10px"></div>
       <p class="note">按「遊戲開始」後開始計時，每 10 分鐘開放一個功能，玩家手機會跳出說明。還沒按開始前，全部功能都開放（方便測試）。每個功能可以手動「立即開放」或「先鎖住」。地圖、採種子、大關卡、打怪一開始就能玩。</p>
+     </div>
+     <div class="card"><h2>🏁 進度條里程碑</h2>
+      <div class="ms"><label>個人每<input id="msP" type="number" min="50" step="50">顆升一級</label>
+      <label>全組每<input id="msG" type="number" min="500" step="500">顆達成一次</label>
+      <label>全組達成時每人獎勵<input id="msB" type="number" min="0" step="10">顆</label></div>
+      <button class="btn" id="msSave">套用</button>
+      <p class="note">玩家地圖右下角會顯示「個人」和「全組」兩條進度條（例如 3,240 / 5,000）。每次達成都會跳慶祝畫面；全組達成時，同組每個人各拿到獎勵。活動前試玩後，可以依大家實際採集的速度調整。</p>
      </div>
      <div class="card"><h2>🧪 示範模式（點地圖移動）</h2>
       <div class="big-toggle"><span class="st" id="dState"></span><button class="btn alt" id="dBtn"></button></div>
@@ -341,6 +349,7 @@ function drawCtl() {
   $('pState').textContent = c.paused ? '⏸️ 暫停中' : '▶️ 進行中';
   $('pBtn').textContent = c.paused ? '▶️ 恢復遊戲' : '⏸️ 暫停全場遊戲'; $('pBtn').className = 'btn ' + (c.paused ? 'green' : 'red');
   $('dState').textContent = c.allowDemo ? '🧪 已開放示範模式' : '📍 只能用 GPS'; $('dBtn').textContent = c.allowDemo ? '關閉示範模式' : '開放示範模式';
+  if (document.activeElement?.closest?.('.ms') == null) { $('msP').value = c.pStep || 500; $('msG').value = c.gStep || 5000; $('msB').value = c.gBonus == null ? 50 : c.gBonus; }
   document.querySelectorAll('#halfSeg button').forEach(b => b.classList.toggle('on', +b.dataset.h === (c.half || 0)));
   if (!$('mChk').dataset.dirty) document.querySelectorAll('#mChk input').forEach(x => x.checked = !c.modes || !c.modes.length || c.modes.includes(x.value));
   const st = D.status || {};
@@ -352,6 +361,7 @@ $('pBtn').onclick = async () => { const to = !(D.cfg || {}).paused;
   try { const j = await post({ act: 'cfg', paused: to }); D.cfg = j.cfg; drawCtl(); toast(to ? '已暫停全場遊戲' : '遊戲已恢復'); } catch (e) { toast(e.message); } };
 $('dBtn').onclick = async () => { const to = !(D.cfg || {}).allowDemo;
   try { const j = await post({ act: 'cfg', allowDemo: to }); D.cfg = j.cfg; drawCtl(); toast(to ? '已開放示範模式' : '已關閉示範模式'); } catch (e) { toast(e.message); } };
+$('msSave').onclick = async () => { try { const j = await post({ act: 'cfg', pStep: +$('msP').value, gStep: +$('msG').value, gBonus: +$('msB').value }); D.cfg = j.cfg; drawCtl(); toast('里程碑已更新'); } catch (e) { toast(e.message); } };
 $('halfSeg').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
   try { const j = await post({ act: 'cfg', half: +b.dataset.h }); D.cfg = j.cfg; drawCtl(); toast('已切換：' + b.textContent); } catch (err) { toast(err.message); } };
 $('mChk').onchange = () => { $('mChk').dataset.dirty = 1; $('mNote').textContent = '尚未套用'; };
