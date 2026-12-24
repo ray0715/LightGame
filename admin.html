@@ -251,8 +251,7 @@ const STATIONS = [
   { id: 4, zone: 'B', name: '礁溪地景廣場' }, { id: 5, zone: 'B', name: '礁溪溫泉公園' }, { id: 6, zone: 'B', name: '第六關（暫定）' }];
 const CAP = 2; // 每關同時最多幾隊（跟遊戲 CONFIG.stationCap 一樣）
 const GROUPS = 20;
-const MODES = [['rps', '✊ 猜拳對決', '反應速度'], ['beat', '🎵 節奏光圈', '專注力・手眼協調'], ['sling', '🎯 彈弓光種', '空間判斷'],
-  ['memo', '🃏 蘭陽食材翻翻樂', '短期記憶'], ['cups', '🥤 疊杯大挑戰', '按步驟做事'], ['judge', '⭕ 對或錯，滑一邊！', '判斷力']];
+const MODES = [['rps', '✊ 猜拳對決', '反應速度'], ['memo', '🃏 蘭陽食材翻翻樂', '短期記憶'], ['judge', '⭕ 對或錯，滑一邊！', '判斷力']];
 const PRESETS = [['集合', '請各組回到中天飯店 2F 四季廳集合！', '各グループは中天ホテル2F「四季庁」に集合してください！'],
   ['剩 10 分鐘', '遊戲剩下 10 分鐘，把握時間！', '残り10分です。がんばって！'],
   ['下半場開始', '下半場開始！請看地圖，前往另一區的關卡。', '後半スタート！地図を見て、もう一方のエリアへ。'],
@@ -342,7 +341,7 @@ function buildStatic() {
   $('mChk').innerHTML = MODES.map(([k, t, s]) => `<label><input type="checkbox" value="${k}"><span>${t}<small>練習：${s}</small></span></label>`).join('');
   $('presets').innerHTML = PRESETS.map(([t], i) => `<button data-i="${i}">${t}</button>`).join('');
   $('presets').onclick = e => { const b = e.target.closest('button'); if (!b) return; const P = PRESETS[+b.dataset.i]; $('nZh').value = P[1]; $('nJa').value = P[2]; };
-  $('awList').innerHTML = AWARDS.map((a, i) => `<label><input type="checkbox" data-i="${i}" checked>${a.title}</label>`).join('');
+  $('awList').innerHTML = AWARDS.map((a, i) => `<label><input type="checkbox" data-i="${i}" ${i < 4 ? 'checked' : ''}>${a.title}</label>`).join(''); // 預設頒各組前三＋最多好友獎
 }
 function drawCtl() {
   const c = D.cfg || {};
@@ -433,7 +432,7 @@ document.addEventListener('keydown', e => { if (!AW) return;
   else if (e.key === 'Escape') closeAw(); });
 
 // ===== 功能分批開放 =====
-const FEATS = [['friend', 10, '🎫 交朋友（交換車票）'], ['trans', 20, '🗣️ 翻譯機＋話題卡'], ['vote', 30, '🗳️ 小關卡投票＋召集隊友'], ['photo', 40, '📸 光的照片牆'], ['boss', 50, '👑 霧之大魔王']];
+const FEATS = [['friend', 10, '🎫 交朋友（交換車票）'], ['trans', 20, '🗣️ 翻譯機'], ['vote', 30, '🗳️ 小關卡投票'], ['photo', 40, '📸 光的照片牆'], ['boss', 50, '👑 霧之大魔王']];
 const hm = t => new Date(t).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
 function drawFeats() {
   const c = D.cfg || {}, st = c.startAt, now = Date.now();
