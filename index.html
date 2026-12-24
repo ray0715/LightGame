@@ -449,7 +449,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .login .langs button small{display:block;font-size:12px;opacity:.75;font-weight:400}.login .langs button{line-height:1.25;padding-top:6px;padding-bottom:6px;min-height:52px}
 
 .rk-mine{background:linear-gradient(135deg,#1A2A55,#2E4A86);color:var(--warm);border-radius:16px;padding:10px 14px;text-align:center;margin-bottom:10px;border:2px solid rgba(255,210,122,.6)}.rk-mine b{color:var(--gold);font-size:18px}
-.rk-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#FFF8E7;padding:4px;border-radius:16px;border:2px solid #F0E2BF}
+.rk-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#FFF8E7;padding:4px;border-radius:16px;border:2px solid #F0E2BF}
 .rk-tabs button{border:0;background:none;border-radius:12px;padding:6px 2px;font:700 13px Huninn,sans-serif;color:#6B7593;min-height:48px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .rk-tabs button span{font-size:18px}.rk-tabs button.on{background:var(--night);color:var(--gold)}
 .rk-hint{margin:8px 2px}.rk-bar .rk-no{width:26px;text-align:center;flex:none}
@@ -475,6 +475,12 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .mile-fx.big .box{transform:scale(1.08)}.mile-fx.big b{font-size:28px}
 .mile-fx i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:conf 2.6s linear forwards}
 @keyframes conf{to{transform:translateY(110vh) rotate(600deg)}}
+
+.ph-mine{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.ph-mine figure{flex:none;width:104px;margin:0;background:#fff;border:2px solid #F0E2BF;border-radius:12px;overflow:hidden}
+.ph-mine img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#EEE}.ph-mine figcaption{font-size:12px;padding:2px 6px;min-height:18px;color:#C98A1C;font-weight:700}
+.ph-del{width:100%;border:0;border-top:1px solid #F0E2BF;background:#FFF8E7;padding:7px 2px;font-size:12px;color:#A93A31;cursor:pointer;min-height:36px}.ph-del.sure{background:#E2574C;color:#fff}
+.mile[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -589,14 +595,14 @@ const S = { profile: null, seeds: 0, picked: new Set(), done: new Set(), built: 
 const tx = k => (T[S.profile?.lang || 'zh'] || T.zh)[k];
 function save() {
   S.dirty = true;
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, bossWon: S.bossWon, bossWins: S.bossWins, photoN: S.photoN || 0, photoTasks: S.photoTasks || [], pLv: S.pLv, gLv: S.gLv, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, quiz: [...S.quiz], qUsed: S.qUsed, beaten: [...S.beaten].slice(-2000), kills: S.kills, met: S.met, trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, bossWon: S.bossWon, bossWins: S.bossWins, photoN: S.photoN || 0, photoTasks: S.photoTasks || [], photoBonus: S.photoBonus, myPhotos: S.myPhotos || [], pLv: S.pLv, gLv: S.gLv, modeBag: S.modeBag, lastMode: S.lastMode, picked: [...S.picked].slice(-3000), done: [...S.done], built: S.built,
     stations: S.built ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() })); } catch (_) {}
 }
 const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })();
 if (SAVED) {
   S.profile = SAVED.profile || null; S.seeds = SAVED.seeds || 0;
   (SAVED.picked || []).forEach(x => S.picked.add(x)); (SAVED.done || []).forEach(x => S.done.add(x));
-  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.trN = SAVED.trN || 0; S.topic = SAVED.topic ?? null; S.topicsDone = SAVED.topicsDone || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.photoN = SAVED.photoN || 0; S.photoTasks = SAVED.photoTasks || []; S.pLv = SAVED.pLv; S.gLv = SAVED.gLv; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
+  (SAVED.quiz || []).forEach(x => S.quiz.add(x)); S.qUsed = SAVED.qUsed || []; (SAVED.beaten || []).forEach(x => S.beaten.add(x)); S.kills = SAVED.kills || 0; S.met = SAVED.met || []; S.trN = SAVED.trN || 0; S.topic = SAVED.topic ?? null; S.topicsDone = SAVED.topicsDone || []; S.bossWon = SAVED.bossWon || []; S.bossWins = SAVED.bossWins || 0; S.photoN = SAVED.photoN || 0; S.photoTasks = SAVED.photoTasks || []; S.photoBonus = SAVED.photoBonus; S.myPhotos = SAVED.myPhotos || []; S.pLv = SAVED.pLv; S.gLv = SAVED.gLv; S.modeBag = SAVED.modeBag || []; S.lastMode = SAVED.lastMode || null;
   if (CONFIG.test.on && (SAVED.v !== 3 || (SAVED.stations && SAVED.stations.length !== CONFIG.test.count))) { SAVED.built = false; S.done.clear(); } // 舊版 10 公尺測試站作廢
   if (SAVED.built && SAVED.stations) { S.built = true; CONFIG.stations = SAVED.stations; CONFIG.center = SAVED.center; CONFIG.hotel = SAVED.hotel; }
 }
@@ -788,7 +794,7 @@ const QUIZ = [
 ];
 
 // ===== 小關卡：隨機散布在地圖上（不靠外部資料，每支手機看到的位置都一樣） =====
-const POI = { radius: CONFIG.test.on ? 2300 : 1800, cell: 200, chance: 0.55, quizRadius: 30, correct: 5, wrong: 1 };
+const POI = { radius: CONFIG.test.on ? 2300 : 1800, cell: 160, chance: 0.5, quizRadius: 30, correct: 5, wrong: 1 };
 const POI_NAMES = [['螢火', 'ホタル'], ['星光', 'ほしぞら'], ['彩虹', 'にじ'], ['月光', 'つきあかり'], ['晨曦', 'あさひ'], ['燈籠', 'ちょうちん'], ['湯煙', 'ゆけむり'], ['蔥花', 'ねぎ'], ['龜山', 'かめやま'], ['蘭陽', 'らんよう'], ['金棗', 'きんかん'], ['微光', 'ひかり']];
 let pois = [], poiCenter = null;
 const poiMarks = new Map();
@@ -900,10 +906,10 @@ function openQuiz(p) {
     <div class="opts">${order.map((i, k) => `<button class="opt vote" data-i="${i}"><span class="lt">${LT[k]}</span>${esc(L2(Q.o[i], li))}<span class="vc" id="vc${i}"></span></button>`).join('')}</div>
     <div class="vbar" id="vInfo">${ja ? '仲間と相談して投票しよう！' : '跟隊友討論後投下你的一票！'}</div>
     <p class="note">${ja ? `${VOTE.need} 人以上の投票で、多数の答えがグループの答えに（${VOTE.t2 / 60} 分たっても集まらなければ ${VOTE.fallback} 人でOK）。同数ならもう一度。正解でも、ちがう答えに投票した人は 0 点。` : `至少 ${VOTE.need} 人投票，以多數票為全組答案（${VOTE.t2 / 60} 分鐘還湊不到，${VOTE.fallback} 人也可以）。平手就重投。全組答對時，投錯的人不拿分。`}</p>
-    <button class="btn big" id="callB" style="margin-top:6px;background:#6A3FC9;box-shadow:0 4px 0 #4B2A96">📣 ${ja ? '仲間を呼ぶ' : '召集隊友'}</button>
+
     <button class="btn alt big" id="okB" style="margin-top:8px">${ja ? 'とじる' : '先關閉'}</button>`);
-  if (callSent.has(p.id)) { const cb = $('callB'); cb.disabled = true; cb.textContent = ja ? '📣 呼びました ✓' : '📣 已召集 ✓'; }
-  $('callB').onclick = () => sendCall(p);
+  if (false && callSent.has(p.id)) { const cb = $('callB'); cb.disabled = true; cb.textContent = ja ? '📣 呼びました ✓' : '📣 已召集 ✓'; }
+  if ($('callB')) $('callB').onclick = () => sendCall(p);
   $('okB').onclick = () => { vt.done = true; closeSheet(); };
   document.querySelectorAll('.opt.vote').forEach(b => b.onclick = async () => {
     if (vt.done) return; vt.my = +b.dataset.i;
@@ -957,11 +963,11 @@ function openTranslator(pre = '', back = null) {
   const ja = S.profile.lang === 'ja';
   let dir = S.profile.lang === 'ja' ? 'ja' : 'zh';
   if (S.topic == null || (S.topicsDone || []).includes(S.topic)) { S.topic = nextTopic(); save(); }
-  const tp = S.topic >= 0 ? TOPICS[natOf()][S.topic] : null;
+  const tp = null; // 話題卡已拿掉（跟交換車票的破冰題重複）
   const draw = () => {
     const fromL = dir === 'zh' ? 'zh-TW' : 'ja', toL = dir === 'zh' ? 'ja' : 'zh-TW';
     sheet(`<h3>🗣️ ${ja ? '翻訳機' : '翻譯機'}</h3>
-      ${tp ? `<div class="topic"><small>${ja ? '話題カード' : '話題卡'}・+${TOPIC_PTS}</small><b>${esc(tp)}</b><div class="row2"><button class="btn alt" id="tpNew">🔄 ${ja ? '替える' : '換一張'}</button><button class="btn" id="tpDone">✅ ${ja ? '話せた！相手の切符を読む' : '聊完了！掃對方車票'}</button></div></div>` : `<p class="note">${ja ? '話題カードはすべてクリア！' : '話題卡都完成了！'}</p>`}
+      ${tp ? '' : ''}
       <div class="dir"><b>${dir === 'zh' ? '中文' : '日本語'}</b><button class="btn alt" id="swap">⇄</button><b>${dir === 'zh' ? '日本語' : '中文'}</b></div>
       <textarea id="trIn" rows="3" maxlength="200" placeholder="${dir === 'zh' ? '輸入或按 🎤 說中文' : '入力するか 🎤 で日本語を話す'}">${esc(pre)}</textarea>
       <div class="row2"><button class="btn alt" id="mic">🎤 ${ja ? '話す' : '說話'}</button><button class="btn" id="trGo">${ja ? '翻訳' : '翻譯'}</button></div>
@@ -1072,7 +1078,7 @@ const PURPOSE = {
   cups: ['按步驟做事（執行功能）', '看目標、排順序、一步一步完成。失智者常常在「照步驟做事」上卡關，例如煮飯、穿衣服的順序。', '手順どおりに行う力（実行機能）', 'お手本を見て順番を考え、一つずつ完成させる。認知症では料理や着替えなど「手順どおりに行うこと」が難しくなりがちです。'],
   judge: ['判斷力', '一眼判斷對或錯。判斷力下降是失智的症狀之一，生活中可能分不清該不該做、是不是安全。', '判断力', 'ひと目で○か×かを判断。判断力の低下は認知症の症状のひとつで、日常の「してよいか」「安全か」の判断が難しくなります。'],
 };
-const MODE_BAG = ['rps', 'beat', 'sling', 'memo', 'cups', 'judge'];
+const MODE_BAG = ['rps', 'memo', 'judge']; // 精簡：猜拳、蘭陽食材翻翻樂、對或錯（節奏光圈、彈弓、疊杯先關掉，程式保留）
 const modesOn = () => { const on = MODE_BAG.filter(m => !CFG.modes || !CFG.modes.length || CFG.modes.includes(m)); return on.length ? on : MODE_BAG; };
 function nextMode() {
   if (S.modeBag) S.modeBag = S.modeBag.filter(m => modesOn().includes(m));
@@ -1366,8 +1372,8 @@ setInterval(updMiles, 3000);
 // ===== 功能分批開放（後台按「遊戲開始」後，每 10 分鐘開一個）=====
 const FEATS = [
   { k: 'friend', min: 10, zh: ['🎫 交朋友', '按「交換車票」掃別人手機上的車票 QR，就能交朋友！台日好友 +250，同組也算。抽到的破冰題要一起聊完再按 OK。'], ja: ['🎫 友だちづくり', '「切符交換」で相手の切符 QR を読み取ると友だちに！日台の友だちは +250。出てきた質問で話してから OK を押そう。'] },
-  { k: 'trans', min: 20, zh: ['🗣️ 翻譯機＋話題卡', '跟日本夥伴說話卡住了嗎？按「翻譯機」說中文就會變日文。用話題卡聊完一題 +5！'], ja: ['🗣️ 翻訳機＋話題カード', '言葉に困ったら「翻訳機」。日本語で話すと中国語に。話題カードで話せたら +5！'] },
-  { k: 'vote', min: 30, zh: ['🗳️ 小關卡＋召集隊友', '地圖上出現橘色紙燈籠小站！走到旁邊跟同組一起投票答題，答對 +5。人不夠就按「召集隊友」。'], ja: ['🗳️ 小関門＋仲間を呼ぶ', '地図にオレンジのちょうちん駅が出現！近くで仲間と投票クイズ、正解 +5。人が足りなければ「仲間を呼ぶ」。'] },
+  { k: 'trans', min: 20, zh: ['🗣️ 翻譯機', '跟日本夥伴說話卡住了嗎？按「翻譯機」說中文就會變日文，還會念出來！'], ja: ['🗣️ 翻訳機', '言葉に困ったら「翻訳機」。日本語で話すと中国語になって読み上げてくれます！'] },
+  { k: 'vote', min: 30, zh: ['🗳️ 小關卡', '地圖上出現橘色紙燈籠小站！走到旁邊跟同組一起投票，回答各社的小知識，答對 +5。'], ja: ['🗳️ 小関門', '地図にオレンジのちょうちん駅が出現！近くで仲間と一緒に、各クラブのクイズに投票。正解 +5。'] },
   { k: 'photo', min: 40, zh: ['📸 光的照片牆', '拍下你今天看見的光！還有 6 張「拍照任務卡」，例如找台日夥伴 6 人同框，完成一張最多 +30。照片全場都看得到。'], ja: ['📸 光の写真ウォール', '今日見つけた「光」を撮ろう！6枚の「写真ミッション」もあります。たとえば日台6人で一緒に写ると最大 +30。写真は全員が見られます。'] },
   { k: 'boss', min: 50, zh: ['👑 霧之大魔王', '戴著皇冠的大魔王出現了！一個人打不倒，找 3 個以上夥伴一起按「合體技」！'], ja: ['👑 霧の大魔王', '王冠の大魔王が出現！一人では倒せない。3人以上で「合体技」を！'] },
 ];
@@ -1420,7 +1426,7 @@ function shrink(file, max = 1280) {
     im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; });
 }
 async function openPhotos() {
-  const ja = S.profile.lang === 'ja', n = S.photoN || 0;
+  const ja = S.profile.lang === 'ja', n = S.photoBonus == null ? Math.min(S.photoN || 0, PHOTO_BONUS) : S.photoBonus;
   sheet(`<div class="ph"><h3>📸 ${ja ? '光の写真ウォール' : '光的照片牆'}</h3>
     <p class="note">${ja ? '今日見つけた「光」を撮って投稿しよう。全員のウォールに表示されます。' : '拍下你今天看見的光，上傳後全場都看得到。'}${n < PHOTO_BONUS ? (ja ? `（あと ${PHOTO_BONUS - n} 枚 +${PHOTO_PTS}）` : `（還有 ${PHOTO_BONUS - n} 張可以 +${PHOTO_PTS}）`) : ''}</p>
     <h4 class="ph-h" style="margin-top:6px">${ja ? '📸 写真ミッション（えらんで撮ろう）' : '📸 拍照任務卡（選一張來挑戰）'}</h4>
@@ -1430,10 +1436,25 @@ async function openPhotos() {
     <input id="phCap" maxlength="40" placeholder="${ja ? 'ひとこと（任意）例：台湾の友だちと！' : '說一句話（可不填）例：跟日本新朋友！'}">
     <button class="btn big" id="phUp" disabled>${ja ? '投稿する' : '上傳'}</button>
     <p class="note" style="margin-top:10px">${ja ? 'ほかの人が写っている場合は、本人にひと声かけてから投稿してね。' : '照片裡有別人的話，先問過對方再上傳喔。'}</p>
+    ${(S.myPhotos || []).length ? `<h4 class="ph-h">${ja ? '自分の写真（間違えたら削除できます）' : '我的照片（傳錯可以刪除）'}</h4><div class="ph-mine" id="phMine">${S.myPhotos.map(m => `<figure><img loading="lazy" src="${imgUrl(m.fid, 300)}" alt=""><figcaption>${m.task ? PHOTO_TASKS.find(x => x.k === m.task)?.ic || '' : ''} ${m.pts ? '+' + m.pts : ''}</figcaption><button type="button" class="ph-del" data-f="${esc(m.fid)}">🗑 ${ja ? '削除' : '刪除'}</button></figure>`).join('')}</div>` : ''}
     <h4 class="ph-h">${ja ? 'みんなの写真' : '大家的照片'}</h4><div class="ph-grid" id="phGrid"><p class="note">${ja ? '読み込み中…' : '載入中…'}</p></div>
     <button class="btn alt big" id="phX" style="margin-top:10px">${ja ? '閉じる' : '關閉'}</button></div>`);
   $('phX').onclick = closeSheet;
   let data = null, task = null;
+  if ($('phMine')) $('phMine').onclick = async e => {
+    const b = e.target.closest('.ph-del'); if (!b) return;
+    const m = (S.myPhotos || []).find(x => x.fid === b.dataset.f); if (!m) return;
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = ja ? (m.pts ? `本当に削除？（-${m.pts}）` : '本当に削除？') : (m.pts ? `確定刪除？（扣回 ${m.pts}）` : '確定刪除？'); setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '🗑 ' + (ja ? '削除' : '刪除'); } }, 4000); return; }
+    b.disabled = true; b.textContent = '…';
+    try {
+      const r = await fetch(CONFIG.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'photoDel', mode: MODE_NAME, id: uid(), fid: m.fid }) });
+      const j = await r.json(); if (!j.ok) throw new Error();
+      S.myPhotos = S.myPhotos.filter(x => x.fid !== m.fid);
+      if (m.pts) { S.seeds = Math.max(0, S.seeds - m.pts); if (m.task) S.photoTasks = (S.photoTasks || []).filter(k => k !== m.task); else S.photoBonus = Math.max(0, (S.photoBonus || 0) - 1); }
+      save(); bumpHud(); toast(ja ? (m.pts ? `削除しました（-${m.pts}）。もう一度撮り直せます` : '削除しました') : (m.pts ? `已刪除，扣回 ${m.pts} 顆。可以重新拍一張` : '已刪除'));
+      openPhotos();
+    } catch (_) { b.disabled = false; b.textContent = '🗑 ' + (ja ? '削除' : '刪除'); toast(ja ? '削除できませんでした。もう一度' : '刪除失敗，請再試一次'); }
+  };
   $('phTasks').onclick = e => { const b = e.target.closest('.ph-task'); if (!b) return;
     task = task === b.dataset.k ? null : b.dataset.k;
     document.querySelectorAll('.ph-task').forEach(x => x.classList.toggle('on', x.dataset.k === task));
@@ -1447,11 +1468,14 @@ async function openPhotos() {
       const r = await fetch(CONFIG.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'photo', mode: MODE_NAME, id: uid(), name: S.profile.name, group: S.profile.group, nat: natOf(), cap: (task ? `【${(ja ? PHOTO_TASKS.find(x => x.k === task).ja : PHOTO_TASKS.find(x => x.k === task).zh)[0]}】` : '') + $('phCap').value.trim(), data }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.err);
-      S.photoTasks = S.photoTasks || [];
-      const t = task && PHOTO_TASKS.find(x => x.k === task);
-      if (!(t && !S.photoTasks.includes(t.k))) S.photoN = (S.photoN || 0) + 1; // 任務照不佔「一般照片 +5」的名額
-      if (t && !S.photoTasks.includes(t.k)) { S.photoTasks.push(t.k); save(); addSeeds(t.pts, b, ja ? `ミッション達成！${t.ic}` : `任務完成！${t.ic}`); }
-      else if (S.photoN <= PHOTO_BONUS) { save(); addSeeds(PHOTO_PTS, b, ja ? '光をキャッチ！' : '捕捉到光了！'); } else { save(); toast(ja ? '投稿しました！' : '上傳成功！'); }
+      S.photoTasks = S.photoTasks || []; S.myPhotos = S.myPhotos || [];
+      if (S.photoBonus == null) S.photoBonus = Math.min(S.photoN || 0, PHOTO_BONUS);
+      const t = task && PHOTO_TASKS.find(x => x.k === task), cap = $('phCap').value.trim();
+      S.photoN = (S.photoN || 0) + 1;
+      // 記下這張照片拿了多少分，刪除時才能扣回（任務照不佔「一般照片 +5」的名額）
+      if (t && !S.photoTasks.includes(t.k)) { S.photoTasks.push(t.k); S.myPhotos.unshift({ fid: j.fid, pts: t.pts, task: t.k, cap, t: Date.now() }); save(); addSeeds(t.pts, b, ja ? `ミッション達成！${t.ic}` : `任務完成！${t.ic}`); }
+      else if (S.photoBonus < PHOTO_BONUS) { S.photoBonus++; S.myPhotos.unshift({ fid: j.fid, pts: PHOTO_PTS, task: null, cap, t: Date.now() }); save(); addSeeds(PHOTO_PTS, b, ja ? '光をキャッチ！' : '捕捉到光了！'); }
+      else { S.myPhotos.unshift({ fid: j.fid, pts: 0, task: null, cap, t: Date.now() }); save(); toast(ja ? '投稿しました！' : '上傳成功！'); }
       openPhotos();
     } catch (e) { b.disabled = false; b.textContent = ja ? '投稿する' : '上傳'; toast(e.message === 'limit' ? (ja ? '投稿は1人15枚までです' : '每人最多上傳 15 張') : (ja ? '送信できませんでした。電波のいい所でもう一度' : '上傳失敗，到收訊好一點的地方再試一次')); }
   };
@@ -1751,7 +1775,7 @@ function loop(now) {
     step(me, dt); range.setLatLng(me.pos);
     if (!lastTrail || me.pos.distanceTo(lastTrail) > 3) { lastTrail = me.pos; trail.addLatLng(me.pos); }
     if (!S.gps) mates.forEach(w => { const want = L.latLng(me.pos.lat + w.off[0], me.pos.lng + w.off[1]); if (w.pos.distanceTo(want) > 4) { w.tgt = want; w.speed = CONFIG.walkSpeedDemo * (0.9 / w.lag + 0.2); } step(w, dt); });
-    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); checkMonster(); bossAround(); if ((stTick = (stTick || 0) + 1) % 10 === 0) refreshSt(); if (!CONFIG.test.on || S.built) poisAround(); }
+    seedTick += dt; if (seedTick > 0.5) { seedTick = 0; seedsAround(); checkArrive(); checkMonster(); bossAround(); if ((stTick = (stTick || 0) + 1) % 10 === 0) refreshSt(); poisAround(); }
   } catch (e) { showErr(e); }
 }
 function showErr(e) { if (showErr.t && Date.now() - showErr.t < 10000) return; showErr.t = Date.now(); toast('⚠️ ' + (e && e.message || e)); }
@@ -1951,7 +1975,7 @@ function uid() { if (!S.profile.uid) { S.profile.uid = Date.now().toString(36) +
 // 雲端存檔（精簡版）：換手機、清掉瀏覽器、iPhone 加主畫面後都能找回
 function cloudSave() {
   try { return JSON.stringify({ v: 3, profile: S.profile, seeds: S.seeds, kills: S.kills, met: S.met, quiz: [...S.quiz], qUsed: S.qUsed, done: [...S.done], bossWon: S.bossWon, bossWins: S.bossWins,
-    trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, photoN: S.photoN || 0, photoTasks: S.photoTasks || [], pLv: S.pLv, gLv: S.gLv, modeBag: S.modeBag, lastMode: S.lastMode, beaten: [...S.beaten].slice(-300), picked: [...S.picked].slice(-600),
+    trN: S.trN, topic: S.topic, topicsDone: S.topicsDone, photoN: S.photoN || 0, photoTasks: S.photoTasks || [], photoBonus: S.photoBonus, myPhotos: S.myPhotos || [], pLv: S.pLv, gLv: S.gLv, modeBag: S.modeBag, lastMode: S.lastMode, beaten: [...S.beaten].slice(-300), picked: [...S.picked].slice(-600),
     built: S.built, stations: S.built && CONFIG.test.on ? CONFIG.stations : null, center: CONFIG.center, hotel: CONFIG.hotel, at: Date.now() }); } catch (_) { return ''; }
 }
 function sync(force) {
@@ -1987,7 +2011,7 @@ function drawBoard() {
   const t = new Date(board.at || Date.now());
   $('rkSub').textContent = (ja ? '更新 ' : '更新於 ') + t.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + (ja ? '・毎分更新' : '・每分鐘更新');
   const gRank = groups.findIndex(g => g.group === S.profile.group) + 1;
-  const TABS = [['g', '🚃', ja ? '車両' : '各組'], ['seeds', '✨', ja ? '個人' : '個人'], ['meets', '🤝', ja ? '友だち王' : '好友王'], ['kills', '⚔️', ja ? '討伐' : '打怪王']];
+  const TABS = [['g', '🚃', ja ? '車両ランキング' : '各組排行'], ['meets', '🤝', ja ? '友だち王' : '好友王']];
   const body = RK_TAB === 'g'
     ? groups.map((g, i) => `<div class="rk-bar${g.group === S.profile.group ? ' me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="rk-g" style="background:${COLORS[(g.group - 1) % COLORS.length]}">${String(g.group).padStart(2, '0')}</span><div class="rk-track"><i style="width:${g.seeds / gmax * 100}%;background:${COLORS[(g.group - 1) % COLORS.length]}"></i></div><b>${g.seeds}</b></div>`).join('')
     : top(RK_TAB);
@@ -2036,9 +2060,9 @@ function showGuide(done) {
     { art: `<div class="g-row"><span class="st-ic next"><span class="no">1</span>${ja ? '関門' : '大關卡'}</span></div>`, zh: ['大關卡（金色燈籠）', '照順序到站，按「到站了！打卡」+10 顆。到「時刻表」查下一站在哪裡。'], ja: ['大関門（金のちょうちん）', '順番に駅へ行き「到着！チェックイン」で +10。次の駅は「時刻表」で確認。'] },
     { art: `<div class="g-row"><span class="st-ic mini"><span class="no">?</span>${ja ? 'ホタル駅' : '螢火小站'}</span></div>`, zh: ['小關卡（橘色紙燈籠）', '地圖上到處都有。走到 30 公尺內跟隊友一起投票答題：答對 +5，投錯的人不拿分，每個只能答一次。'], ja: ['小関門（オレンジのちょうちん）', '地図のあちこちにあります。30m 以内で仲間と一緒に投票クイズ：正解 +5、間違えた人は 0。'] },
     { art: `<div class="g-row g-mon">${MONSTERS.map(m => m.svg).join('')}</div>`, zh: ['打倒怪物', '蔥蔥怪、溫泉泡泡怪、龜山島守護龜、霧氣暗影怪偷走了光！走到 20 公尺內按「對決！」，打贏 +8。'], ja: ['モンスターを倒そう', 'ネギネギ、温泉アワアワ、まもりガメ、キリカゲが光を奪った！20m 以内で「対決！」、勝てば +8。'] },
-    { art: '<div class="g-big">🧠💛</div>', zh: ['為什麼是這些小遊戲？', '每一款打怪小遊戲，都對應一種失智症常影響的能力：反應、專注、空間、記憶、按步驟做事、判斷力。玩的時候也想一想：家裡的長輩，是不是正在這些地方慢慢吃力？'], ja: ['なぜこのミニゲーム？', 'モンスターとのミニゲームは、どれも認知症で影響を受けやすい力（反応・集中・空間・記憶・手順・判断）につながっています。遊びながら、身近な高齢の家族のことも思い出してみてください。'] },
+    { art: '<div class="g-big">🧠💛</div>', zh: ['為什麼是這些小遊戲？', '打怪的三款小遊戲，各對應一種失智症常影響的能力：猜拳練反應、翻翻樂練記憶、對或錯練判斷。玩的時候也想一想：家裡的長輩，是不是正在這些地方慢慢吃力？'], ja: ['なぜこのミニゲーム？', 'モンスターとの3つのミニゲームは、認知症で影響を受けやすい力につながっています。じゃんけん＝反応、メモリー＝記憶、○×＝判断。遊びながら、身近な高齢の家族のことも思い出してみてください。'] },
     { art: '<div class="g-big">🗳️</div>', zh: ['小關卡：全組投票', '走到小關卡，大家都看得到題目和選項，在自己手機上投一票。至少 6 人投票（2 分鐘後 4 人也可以），以多數票為全組答案；平手就重投。全組答對時，投對的人 +5，投錯的人不拿分。'], ja: ['小関門：グループ投票', '問題と選択肢はみんなに見えます。自分のスマホで1票。6人以上（2分後は4人でもOK）の投票で、多数の答えがグループの答えに。同数ならもう一度。正解なら正しく投票した人 +5、ちがう答えに投票した人は 0 点。'] },
-    { art: '<div class="g-big">🗣️💬</div>', zh: ['翻譯機＋話題卡', '按「🗣️ 翻譯機」，說中文或打字就會翻成日文並念出來。照話題卡去問日本夥伴，聊完掃對方車票 +5！'], ja: ['翻訳機＋話題カード', '「🗣️ 翻訳機」で日本語を話すか入力すると中国語に翻訳して読み上げます。話題カードの質問を台湾の仲間に聞いて、話せたら相手の切符を読み取って +5！'] },
+    { art: '<div class="g-big">🗣️💬</div>', zh: ['翻譯機', '按「🗣️ 翻譯機」，說中文或打字就會翻成日文並念出來，跟日本夥伴聊天不卡關！'], ja: ['翻訳機', '「🗣️ 翻訳機」で日本語を話すか入力すると中国語に翻訳して読み上げます。台湾の仲間とどんどん話そう！'] },
     { art: '<div class="g-big">🎫📒</div>', zh: ['收集好友', '按「🎫 車票・好友」掃對方的車票，選一題問他（手機會用對方的語言念出來），他回答完按 OK，就收進好友圖鑑：每位 +100，台日好友一位 +250！要互相掃才都算好友喔。'], ja: ['友だちを集めよう', '「🎫 切符・友だち」で相手の切符を読み取り、質問を1つえらぶ（相手の言葉で読み上げ）。答えてもらったら OK で友だち図鑑へ：1人 +100、台湾×日本の友だちは1人 +250！お互いに読み取ってね。'] },
     { art: `<div class="g-row"><div class="boss-ic" style="animation:none"><span class="crown">👑</span>${BOSS_SVG()}</div></div>`, zh: ['一起打大魔王', '戴著皇冠的「霧之大魔王」一個人打不倒！同組一起加入戰鬥，大家的攻擊扣同一條血條；集氣滿了 3 人一起按「合體大招」。60 秒內打倒，每人 +20。'], ja: ['みんなで大魔王', '王冠をかぶった「霧の大魔王」は一人では倒せない！仲間と一緒にバトルに参加、攻撃は同じHPバーに。ゲージ満タンで3人同時に「合体必殺技」。60秒以内に倒せば全員 +20。'] },
     { art: '<div class="g-big">📱</div>', zh: ['小提醒', '紀錄都存在這支手機。請用同一個瀏覽器，不要用無痕模式。走路注意安全，過馬路別看手機！'], ja: ['ご注意', '記録はこの端末に保存されます。同じブラウザを使い、シークレットモードは避けてください。歩きスマホに注意！'] },
